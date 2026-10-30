@@ -8,6 +8,146 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > Versions prior to `1.15.1` were shipped untagged; their history below is
 > reconstructed from git commits, so dates are accurate but per-patch detail is summarized.
 
+## [1.19.3] - 2026-10-27
+
+### Fixed
+- Stack Sync couldn't sync a stack while a release PR (`dev` → `main`) was open: stack
+  discovery climbed past `dev` into the release PR, made `main` the root, then refused to
+  touch `dev`. `sync-pr-stack.ps1` now treats protected branches (`dev`, `main`, `master`)
+  as the stack's root base, never a member, and passing a protected-head PR as `-Pr` fails
+  with a clear message instead of a fork error. Stack Flow inherits the fix.
+- PR Flow no longer says to reply "fixed" before resolving a valid finding; fixed threads
+  are resolved silently, and only invalid or skipped findings get a rebuttal.
+
+## [1.19.2] - 2026-10-01
+
+### Added
+- `snark-stack-flow/assets/pr-feedback-snapshot.ps1` — paginated GraphQL snapshot of all
+  PR feedback from every author (Copilot, any other bot or app, and humans): unresolved
+  threads, review bodies, conversation comments, checks, pending reviewers, and open
+  code-scanning alerts. `-Since` limits reviews/comments to new activity; `-Head` exits `6`
+  if the head moved. No `jq`; parses with `ConvertFrom-Json`.
+
+### Fixed
+- Stack Flow missed feedback from Claude, code-quality, and other bots or humans posted
+  between Copilot rounds. Every iteration now starts from a fresh snapshot of everything
+  from every author, taken after the latest Copilot review, and done requires it to be clean.
+- PR Flow's gather step now explicitly covers every author instead of a fixed reviewer list.
+
+## [1.19.1] - 2026-09-29
+
+### Added
+- `snark-stack-flow/assets/wait-copilot-review.ps1` — tested poller that waits for a
+  Copilot review on a given head (`-Pr N -Head <sha> -TimeoutMin 20`). Queries GraphQL
+  with `-f`/`-F` variables and parses with `ConvertFrom-Json` (no `jq` inside PowerShell).
+  Counts only reviews submitted after the latest Copilot request. Exit `0` review on head,
+  `3` timeout, `4` Copilot errored, `5` not requested, `6` head moved. `-CheckRequest`
+  confirms a request through GraphQL `reviewRequests`.
+
+### Fixed
+- `sync-pr-stack.ps1 -DryRun` now fetches remote refs and reports "up to date" when a
+  branch already contains its base, instead of always printing "would merge".
+
+### Changed
+- Stack Flow: confirm Copilot requests via GraphQL (the REST response never lists the
+  bot) and re-request once if missing; use the wait script instead of hand-rolled polls.
+- Stack Flow: CI waivers are matched only against completed runs using `--log-failed`;
+  a run is waived only when every failing job matches a waiver exactly.
+- Stack Flow: new `copilot unavailable` / `skipped (copilot unavailable)` states — retry
+  once on a Copilot error review, then ask the user to wait or skip. Never counted as done.
+- Stack Flow: new "When Done Goes Stale" rules — any move of a done PR's head (its own
+  commits, a sync or base merge, rebase, force push) reopens it; checked at every transition.
+- Stack Flow: ledgers now live in `~/.copilot/snark-girl/stacks/` instead of the temp
+  directory, so they survive restarts and cleanup.
+
+## [1.19.0] - 2026-09-29
+
+### Added
+- **Stack Flow** skill (`snark-stack-flow`) — takes a whole PR stack to done, bottom-up,
+  as a nested loop. The inner loop runs the `snark-pr-flow` cycle on one PR at a time:
+  gather open Copilot (including "Previously missed"), Claude, CodeQL, and human findings
+  plus CI; fix valid ones; rebut and resolve invalid ones; the user commits and pushes;
+  verify the push, silently resolve fixed threads, hide the superseded Copilot summary,
+  and re-request Copilot on the new head. A PR is done only when CI is green (or every
+  failure matches a user-waived signature), no threads are open, and the latest Copilot
+  review *on the current head* has zero findings, only invalid findings with a
+  non-"Changes recommended" verdict, or is looping on the same rebutted finding more than
+  twice (in which case it is hidden and a looping note is posted). The outer loop then
+  syncs that PR up through every PR above it (Merge Court on conflicts, user approval
+  before continuing) and moves up one PR. Progress lives in a resumable per-stack ledger
+  outside the repo, shown at every transition; re-invoking resumes at the first
+  unfinished step and reopens any done PR whose head moved.
+- `sync-pr-stack.ps1 -AboveOnly` — syncs only the PRs stacked above `-Pr`, leaving `-Pr`
+  and everything below it (including the root's base) untouched, so PRs already taken to
+  done keep the head commit they were approved on.
+
+### Fixed
+- `sync-pr-stack.ps1 -Continue` refused to finish a merge whose conflicts had been
+  resolved but not staged, because unmerged index entries were counted as conflicts
+  before `git add` ran. A conflicted file now counts as resolved once it has no conflict
+  markers left, so Merge Court's edits can be continued directly, as documented.
+
+### Changed
+- Skill routing (`using-snark-girl`, `CLAUDE.md`) gained `snark-stack-flow` right before
+  `snark-pr-flow`.
+- Plugin descriptions, keywords, and README mention Stack Flow.
+
+## [1.18.1] - 2026-09-18
+
+### Fixed
+- `sync-pr-stack.ps1` — single-line git output (`branch --show-current`, `rev-parse --git-dir`,
+  `log --format=%s`) was being unrolled by PowerShell on `return`, so `[0]` read the first
+  *character* instead of the first line. The merge subject printed as `M` and, worse,
+  `-Continue` saw the current branch as `3` and would have refused a legitimate resume.
+  All three reads are now wrapped in `@()`.
+
+## [1.18.0] - 2026-09-18
+
+### Added
+- **Stack Sync** skill (`snark-stack-sync`) — brings a stack of PRs up to date with its
+  base, bottom-up: merge `dev` into the first PR, then each PR into the next.
+  `assets/sync-pr-stack.ps1` discovers the chain from open PRs via `gh pr list` (any PR
+  in the stack works as the entry point), refuses forks/cycles/dirty trees/unpushed local
+  commits/protected branches, fetches and checks out each head, merges its base with
+  `git merge --no-edit`, and pushes clean merges immediately. Merge messages are git's
+  default `Merge branch 'dev' into <branch>` — identical to GitHub's "Update branch" —
+  with no custom text or attribution. On conflicts the script exits `2` with the merge
+  in progress; SnarkGirl runs Merge Court, the user approves the resolution, and
+  `-Continue` commits (`--no-edit`), pushes, and finishes the stack. Stateless: position
+  is re-derived from git every run, so re-running is always safe. `-DryRun` previews.
+
+### Changed
+- Skill routing (`using-snark-girl`, `CLAUDE.md`) gained `snark-stack-sync` right after
+  `snark-merge-court`.
+- Plugin descriptions and keywords across all manifests mention Stack Sync.
+
+## [1.17.0] - 2026-09-17
+
+### Added
+- **Settings** skill (`snark-settings`) — SnarkGirl now has a persistent memory for
+  preferences. Settings live in `~/.snarkgirl/settings.json` (override the directory
+  with `SNARKGIRL_HOME`) and are managed only through `assets/settings.py`
+  (`get` / `set` / `reset` / `list` / `describe` / `path`). Every setting is declared
+  in a schema registry with its allowed values and default, so unknown keys and
+  out-of-range values are rejected; writes are atomic. Any skill with a tunable reads
+  its value fresh via `get` each time it runs.
+- **Divergence** skill (`snark-divergence`) — SnarkGirl's own take on parallel divergent
+  ideation, based on [UditAkhourii/adhd](https://github.com/UditAkhourii/adhd). For
+  open-ended problems (design, naming, API surface, architecture, fuzzy bugs) she spawns
+  N isolated agents under distorted cognitive frames with zero shared context, then a
+  separate critic pass scores (novelty / viability / fit), clusters by angle, flags
+  traps with reasons, deepens the survivors, and commits to a verdict.
+- **`divergence` setting** — `off` (default) / `low` / `medium` / `high`. Controls the
+  frames × ideas shape and whether Divergence auto-runs on qualifying questions
+  (`medium`: open-ended + high-stakes + open phrasing; `high`: only the phrasing check).
+  `off` never auto-runs but still honors explicit "diverge on this" requests.
+
+### Changed
+- Skill routing (`using-snark-girl`, `CLAUDE.md`) gained `snark-settings` (priority 2,
+  right after `snark-mode`) and `snark-divergence`, plus a Persistent Settings section
+  describing how skills read settings.
+- Plugin descriptions and keywords across all manifests mention Divergence and settings.
+
 ## [1.16.1] - 2026-07-29
 
 ### Added
