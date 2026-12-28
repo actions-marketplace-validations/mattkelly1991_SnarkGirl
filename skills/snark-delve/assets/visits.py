@@ -18,6 +18,7 @@ import chests
 import delve
 
 LAST = 'Your last review'
+TRAINED = 'Your last training'          # on the player's own PR
 
 
 # ---------------------------------------------------------------- then and now
@@ -42,19 +43,25 @@ def changed(before, now):
 
 
 def told(old):
-    """The findings its review asked the author to deal with."""
+    """The findings its review asked the author to deal with. On their own PR, what the player kept to fix, posted or not."""
     import ending
     end = old['ending'] or {}
-    if not end.get('url'):
+    if old['pr'].get('own') and end:
+        picks = end.get('kept')
+    elif end.get('url'):
+        picks = end.get('told')
+    else:
         return []
-    picks = end['told'] if end.get('told') is not None else ending.default_picks(old)
+    if picks is None:
+        picks = ending.default_picks(old)
     return [m for m in old['monsters'] if m['id'] in picks and m['st'] != 'fled' and not B.banished(old, m)]
 
 
 def asked(old):
     """...as chests. One that repeated somebody's comment comes back with that comment."""
     import ending
-    out = []
+    out, mine = [], bool(old['pr'].get('own'))
+    who = TRAINED if mine else LAST
     for m in told(old):
         if m.get('chest') is not None:
             continue
@@ -62,9 +69,9 @@ def asked(old):
         src = old['files'].get(m['file'], {}).get('lines', [])
         anchor = src[line]['c'].strip() if line is not None and line < len(src) else ''
         ttl = ending.outside(old, m['ttl'], m)
-        out.append({'tid': None, 'ours': True, 'ask': ttl, 'who': LAST, 'url': old['ending']['url'], 'file': m['file'], 'no': None,
+        out.append({'tid': None, 'ours': True, 'mine': mine, 'ask': ttl, 'who': who, 'url': old['ending'].get('url'), 'file': m['file'], 'no': None,
                     'anchor': anchor if len(anchor) > 12 else None, 'when': '', 'commit': old['pr']['head'], 'outdated': False, 'n': 0, 'state': 'sealed',
-                    'said': [{'who': LAST, 'text': '%s\n\n%s' % (ttl, ending.outside(old, m['why'], m))}]})
+                    'said': [{'who': who, 'text': '%s\n\n%s' % (ttl, ending.outside(old, m['why'], m))}]})
     return out
 
 
@@ -105,7 +112,9 @@ def sentence(old, got):
     out = 'new commits since you reviewed %s.' % old['pr']['sha'] if got['moved'] else 'nothing pushed since you reviewed %s.' % old['pr']['sha']
     if got['state'] != 'OPEN':
         out = 'it is %s now. ' % got['state'].lower() + out
-    if a['all']:
+    if a['all'] and old['pr'].get('own') and not (old['ending'] or {}).get('url'):
+        out += ' You kept %d to fix.' % a['all']
+    elif a['all']:
         out += ' Of the %d you asked for: %d marked resolved, %d answered, %d untouched.' % (
             a['all'], a['resolved'], a['answered'], a['all'] - a['resolved'] - a['answered'])
     return out
@@ -166,7 +175,7 @@ def briefing(st):
     if v['dropped']:
         L.append('NO LONGER IN THE PR: ' + ', '.join(v['dropped']))
     if ours:
-        L.append('ASKED FOR LAST TIME. All of these are chests: somebody has to see for themselves.')
+        L.append(('KEPT TO FIX LAST TIME' if st['pr'].get('own') else 'ASKED FOR LAST TIME') + '. All of these are chests: somebody has to see for themselves.')
         L += ['  [chest %s] %s: %s' % (c['id'], 'marked resolved' if c.get('said_fixed') else 'answered' if len(c['said']) > 1 else 'no word', c['ask']) for c in ours]
     return '\n'.join(L + [known_lines(v)])
 
@@ -201,7 +210,7 @@ def again(sid, old):
     try:
         delve.run('git', 'checkout', '--detach', delve.ref_name(label), cwd=tree)
         st, brief = cave.build(pr['number'], pr['repo'], tree)
-        st['pr'].update(clone=clone, worktree=tree, ref=label)
+        st['pr'].update(clone=clone, worktree=tree, ref=label, own=st['pr']['own'] or bool(pr.get('own')))
         fill(st, old, got['threads'])
         chests.bring_commits(st)
     except BaseException:

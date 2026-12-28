@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > Versions prior to `1.15.1` were shipped untagged; their history below is
 > reconstructed from git commits, so dates are accurate but per-patch detail is summarized.
 
+## [1.33.0] - 2026-12-28
+
+### Added
+
+- **The Delve has a bounty board.** Its front page now lists every open PR in the repos
+  you have delved in, by what it needs from you: reopened since you looked, never
+  reviewed, or waiting on the author. It shows your last verdict, how many of your
+  comments are resolved, and whether the PR itself changed or was only rebased.
+  Filter by label, author, checks and your verdict.
+- **Start a delve from there**, go back into one, or take a stack as a campaign.
+  SnarkGirl is woken in the Copilot chat you last played from, where that runs through
+  a bridge that can prompt it. Anywhere else you get a line to paste.
+- **The Training Grounds**: your own open PRs have a tab of their own, WIP included.
+  Finishing one never posts it: **Fix now** has SnarkGirl fix what you kept on your
+  branch, for you to look at, commit and push, and **Save to MD** keeps the list.
+  Going back in after you push checks whether it is really fixed.
+- **A trophy wall**: every finished delve with who you brought, your verdict, the kills
+  and the EXP.
+
+### Fixed
+
+- On Windows, the table server no longer flashes a console window for every command
+  it runs.
+
 ## [1.32.2] - 2026-12-24
 
 ### Removed
@@ -97,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Delve wakes the SnarkGirl you were playing with.** "Bring her back" always
   started a new session that knew nothing of your conversation. Now the board
   prompts the chat she is in, by itself when something is waiting, or with **Wake her
-  up**. This needs a copilot-agent-bridge that can prompt a chat.
+  up**. This needs a Copilot bridge that can prompt a chat.
 - Everywhere else, the board says which window to type in. A stand-in is a separate
   button, and says what she cannot do.
 

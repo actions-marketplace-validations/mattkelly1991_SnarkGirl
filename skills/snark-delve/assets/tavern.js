@@ -43,7 +43,7 @@ function tavern(){
     <header><a href="/" title="all your delves">🕯️ The De<b>l</b>ve</a>
       <nav>${['The notice','The party'].map((t,i)=>`<button class="${i===TV.step?'on':''}" ${i&&!ready()?'disabled':''}
         ${i===TV.step?'aria-current="step"':''} onclick="tstep(${i})"><i>${i+1}</i>${t}</button>`).join('')}</nav>
-      <span class="tpr">${S.campaign?`Chapter ${S.campaign.n} of ${S.trail?S.trail.parts.filter(p=>!p.finale).length:S.campaign.of} · `:''}#${S.pr.number} · ${esc(S.pr.repo||'')}</span></header>
+      <span class="tpr">${own()?'🥋 Training Grounds · ':''}${S.campaign?`Chapter ${S.campaign.n} of ${S.trail?S.trail.parts.filter(p=>!p.finale).length:S.campaign.of} · `:''}#${S.pr.number} · ${esc(S.pr.repo||'')}</span></header>
     <div class="tmain"><aside>${barkeep()}</aside><section>${[notice,partyPick][TV.step]()}</section></div>`;
   const q = document.getElementById('tq'); if(q){ q.value = typed; if(had) q.focus(); }
   scrollTo(0, y);
@@ -56,7 +56,8 @@ function tstep(i){ TV.step = i; tavern(); scrollTo(0,0); }
 function barkeep(){
   const q = S.quest, place = S.place;
   const lines = [
-    q ? `Okay, sit. This was nailed to my wall when I opened up. ${esc(place.line)}`
+    q && own() ? `Ooh, one of yours. Let’s find what’s wrong with it before anybody else does. I won’t go easy on you. ${esc(place.line)}`
+      : q ? `Okay, sit. This was nailed to my wall when I opened up. ${esc(place.line)}`
       : `One sec, bestie, I’m reading the notice. Drinks are on the house, by which I mean on you.`,
     TV.auto ? `My picks. Swap anyone you like, I won’t cry. Much.`
             : `Go on, talk to them. Take up to ${maxParty()}. For this ${esc(place.n)} I’d bring ${place.party}. They all start on the good stuff, and you can change the model on anyone.`];
@@ -77,14 +78,14 @@ function notice(){
     <li><b>${esc(r.author)}</b>wrote it</li><li><b>${esc(r.base)}</b>is where it lands</li>
     <li><b>${esc(tav().ci)}</b>says CI</li><li><b>${tav().threads==null?'?':tav().threads}</b>old comments to open</li></ul>`;
   const v = S.visit, ours = (S.chests||[]).filter(c=>c.ours), k = v && {f:ours.filter(c=>c.said_fixed).length, n:v.changed.length};
-  const before = v ? `<h2>You have been here before</h2><p>Your last review was at ${esc(v.before.sha)}${v.before.url?`, <a href="${esc(v.before.url)}" target="_blank" rel="noopener">here</a>`:''}.
+  const before = v ? `<h2>You have been here before</h2><p>${own()?'You last trained on it':'Your last review was'} at ${esc(v.before.sha)}${v.before.url?`, <a href="${esc(v.before.url)}" target="_blank" rel="noopener">here</a>`:''}.
     ${k.n?`${k.n} file${k.n>1?'s have':' has'} changed since.`:'The PR itself has not changed since, only the branch under it.'}
-    ${ours.length?`You asked for ${ours.length} thing${ours.length>1?'s':''}, and they say ${k.f===0?'nothing about fixing '+(ours.length>1?'them':'it'):k.f===ours.length?(ours.length>1?'all of them are':'it is')+' fixed':k.f+(k.f>1?' are':' is')+' fixed'}. We will see.`:''}</p>` : '';
+    ${ours.length&&own()&&!v.before.url?`You kept ${ours.length} thing${ours.length>1?'s':''} to fix. We will see if you did.`:ours.length?`You asked for ${ours.length} thing${ours.length>1?'s':''}, and they say ${k.f===0?'nothing about fixing '+(ours.length>1?'them':'it'):k.f===ours.length?(ours.length>1?'all of them are':'it is')+' fixed':k.f+(k.f>1?' are':' is')+' fixed'}. We will see.`:''}</p>` : '';
   if(!q) return `<article class="paper wait"><h1>${esc(r.title)}</h1>${facts}
     <p class="dim">SnarkGirl is reading the notice. If this takes more than a minute or two, check on her in your terminal.</p></article>`;
   return `<article class="paper"><div class="seal" aria-hidden="true">${p.ic}</div><h1>${esc(q.name)}</h1><div class="real">${esc(r.title)}</div>${before}
     <h2>What it is</h2><p>${esc(q.what)}</p><h2>What it’s for</h2><p>${esc(q.why)}</p>
-    ${(q.goals||[]).length?`<h2>The author says it will</h2><ul class="goals">${q.goals.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
+    ${(q.goals||[]).length?`<h2>${own()?'You say it will':'The author says it will'}</h2><ul class="goals">${q.goals.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
     ${facts}</article>
     <div class="tgo"><button class="tbig" ${ready()?'':'disabled'} onclick="tstep(1)">Take the job</button></div>`;
 }

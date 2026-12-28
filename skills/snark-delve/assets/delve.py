@@ -1,16 +1,17 @@
 """The Delve — sessions: start one, come back to it, finish it, throw it away.
 
-    python delve.py new 4671 --clone D:/code/app      # a PR number or its URL
+    python delve.py new 1234 --clone D:/code/app      # a PR number or its URL
     python delve.py list
     python delve.py check                             # finished ones: did the PR move, was anything fixed
-    python delve.py resume 4671                       # and print where we left off
-    python delve.py resume 4671 --reopen              # keep playing a finished one
-    python delve.py campaign 3280 --clone D:/repo     # the whole stack that PR is in, as one adventure
+    python delve.py resume 1234                       # and print where we left off
+    python delve.py resume 1234 --reopen              # keep playing a finished one
+    python delve.py campaign 1234 --clone D:/repo     # the whole stack that PR is in, as one adventure
     python delve.py next                              # its next chapter; --skip leaves one out
     python delve.py heroes                            # what everyone has earned so far
-    python delve.py finish 4671                       # save the review as markdown
-    python delve.py finish 4671 --post COMMENT        # ...and post it to the PR
-    python delve.py remove 4671
+    python delve.py finish 1234                       # save the review as markdown
+    python delve.py finish 1234 --post COMMENT        # ...and post it to the PR
+    python delve.py fix 1234                          # their own PR, after they clicked Fix now: where, and what; --done "..."
+    python delve.py remove 1234
     python delve.py stop                              # close the table server
 
 Everything about a delve lives in one folder, <home>/<owner>-<repo>-<pr>/, plus
@@ -65,7 +66,7 @@ def find(ref=None):
 def summary(sid):
     st = B.load(board_path(sid))
     count = lambda s: sum(1 for m in st['monsters'] if m['st'] == s)
-    return {'id': sid, 'pr': {k: st['pr'].get(k) for k in ('number', 'title', 'repo', 'sha')},
+    return {'id': sid, 'pr': {k: st['pr'].get(k) for k in ('number', 'title', 'repo', 'sha', 'own')},
             'visit': (st['visit'] or {}).get('n', 1), 'status': st['status'], 'stage': st['stage'], 'place': st['place'], 'round': st['round'], 'turn': st['turn'],
             'standing': len(B.live_monsters(st)), 'slain': count('slain'), 'fled': count('fled'),
             'rooms': len(st['rooms']), 'unexplored': len(B.unexplored(st)),
@@ -245,7 +246,8 @@ def serve():
     if h:
         stop()
     os.makedirs(home(), exist_ok=True)
-    kw = ({'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+    # a hidden console, not none at all: without one, every gh and git it runs would open a window of its own
+    kw = ({'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
           if os.name == 'nt' else {'start_new_session': True})
     log = os.path.join(home(), 'table.log')
     # cwd: Windows locks the folder a process runs in, and in here that would block updating the plugin
@@ -303,6 +305,8 @@ def main():
     f = sub.add_parser('finish'); f.add_argument('delve', nargs='?')
     f.add_argument('--post', choices=['COMMENT', 'REQUEST_CHANGES', 'APPROVE'])
     f.add_argument('--note', default='', help='your own words at the top of the review')
+    y = sub.add_parser('fix', help='their own PR: what the player wants fixed'); y.add_argument('delve', nargs='?')
+    y.add_argument('--done', help='what you changed, what you left, and what you ran')
     d = sub.add_parser('remove'); d.add_argument('delve'); d.add_argument('--force', action='store_true')
     sub.add_parser('stop')
     a = ap.parse_args()
@@ -411,6 +415,15 @@ def main():
                 print('posted: %s' % done['url'])
             for who, x in done.get('xp', {}).items():
                 print('%-10s +%d EXP%s' % (who, x['got'], ', now level %d' % x['lv'] if x['lv'] > x['was'] else ''))
+        elif a.cmd == 'fix':
+            import fixing
+            waiting = [s for s in ids() if a.delve is None and (B.load(board_path(s)).get('fix') or {'done': 1}).get('done') is None]
+            sid = waiting[0] if len(waiting) == 1 else find(a.delve)
+            if a.done is not None:
+                fixing.done(sid, a.done)
+                print('noted. The player sees it on the board.')
+            else:
+                print(fixing.start(sid))
         elif a.cmd == 'remove':
             sid = find(a.delve)
             remove(sid, a.force)

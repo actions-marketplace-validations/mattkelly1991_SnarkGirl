@@ -1,7 +1,7 @@
 """The Delve — sending teammates out without asking the player for every step.
 
-    python crew.py -s 4570 scatter.md trickster ranger     # everyone at once
-    python crew.py -s 4570 huddle.md trickster ranger      # same people, same memory
+    python crew.py -s 1234 scatter.md trickster ranger     # everyone at once
+    python crew.py -s 1234 huddle.md trickster ranger      # same people, same memory
 
 A teammate launched through the chat inherits its permission prompts: one for
 every file read outside the chat's own folder. This runs each of them as their
@@ -12,18 +12,18 @@ nothing else. Whatever is not on the pass is refused without asking anybody.
 It returns as soon as one of them is back, prints what they said, and names who is
 still out, so the player sees it now and not when the slowest is done:
 
-    python crew.py -s 4570 --next                          # wait for the next one back
+    python crew.py -s 1234 --next                          # wait for the next one back
 
 They do not depend on it: each turn is a job of its own (jobs.py), so if this command
 dies they carry on, and
 
-    python crew.py -s 4570 --collect                       # wait for everyone, and print it all again
+    python crew.py -s 1234 --collect                       # wait for everyone, and print it all again
 
 The same goes for whoever sits down next. The second brief in a
 round continues the same sessions, so a huddle remembers the scatter.
 
-    python crew.py -s 4570 --rouse                         # monsters that matter make their case, on their own
-    python crew.py -s 4570 --rouse 4                       # this one answers, now: wait, and print it
+    python crew.py -s 1234 --rouse                         # monsters that matter make their case, on their own
+    python crew.py -s 1234 --rouse 4                       # this one answers, now: wait, and print it
 
 A monster is played by an agent too, which argues for the code. It is not told who
 found it, and it may give up. What it says goes on the board by itself.
@@ -94,7 +94,7 @@ def is_own(p):
 def claude(path, model, command, dirs, extra=()):
     """A Claude Code run on the player's own login, with the same pass as copilot(). The prompt goes in on stdin.
 
-    These are the models copilot-agent-bridge serves, but not through it: the bridge
+    These are the models a Copilot bridge serves, but not through it: the bridge
     lets Claude edit and run what it likes. No settings are loaded either, because the
     player's could allow more than this and the PR's own could allow anything.
     """
@@ -169,7 +169,7 @@ def about_chest(c, blind=False):
     out += ['  %s: %s' % (x['who'], x['text']) for x in c['said']]
     if c.get('ours'):
         out.append('  This is something the last review asked for. %s Check the code as it is now, and whether the fix covers every case of it.' % (
-            'The author marked it resolved. That is a claim, not a fix.' if c.get('said_fixed') else 'The author has answered. That is a claim, not a fix.' if len(c['said']) > 1 else 'The author has not said anything about it.'))
+            'The author marked it resolved. That is a claim, not a fix.' if c.get('said_fixed') else 'The author has answered. That is a claim, not a fix.' if len(c['said']) > 1 else 'The author kept it to fix, and has pushed since. That is an intention, not a fix.' if c.get('mine') else 'The author has not said anything about it.'))
     out += ['  %s looked before: %s' % (t['who'], ' '.join(x for x in (t.get('proof'), 'Not agreed: ' + t['why'] if t.get('no') else t['why']) if x))
             for t in c.get('tried', []) if not blind]
     return '\n'.join(out + [

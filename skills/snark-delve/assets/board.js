@@ -234,19 +234,20 @@ const inside = c => c.is==='spectre' ? `false positive, ${c.who} was wrong` : CH
 const tally3 = () => { const by={}; (S.chests||[]).filter(c=>c.state==='open'&&['spectre','treasure','mimic'].includes(c.is)).forEach(c=>{ const x=by[c.who]=by[c.who]||[0,0]; x[c.is==='spectre'?1:0]++; });
   return Object.entries(by).map(([w,[r,n]])=>`<b>${esc(w)}</b> ${[r&&r+' right',n&&n+' wrong'].filter(Boolean).join(', ')}`).join(' · '); };
 const chests = () => (S.chests||[]).filter(c=>c.state!=='gone' && c.is!=='mimic');          // a mimic is on the board as a monster
-const canResolve = c => c.state==='open' && !c.resolved && (['treasure','spectre','moot','empty'].includes(c.is) || c.is==='scroll'&&c.choice==='drop');
+const own = () => !!S.pr.own;                    // their own PR: the training grounds
+const canResolve = c => c.state==='open' && c.tid && !c.resolved && (['treasure','spectre','moot','empty'].includes(c.is) || c.is==='scroll'&&c.choice==='drop');
 function chestCard(c){ const k=c.state==='open'?CH[c.is]:null, first=c.said[0], name=w=>esc(nameOf(w).n);
   const state = k ? (c.is==='scroll'&&c.choice ? (c.choice==='keep'?'you still want it':'you let it go') : esc(inside(c)))
     : c.state==='claimed' ? `${name(c.opener)} has an answer, and somebody else is checking it blind` : c.sent ? `${name(c.sent)} will open it` : 'sealed';
   return `<div class="r1"><div class="av" style="background:#2c2412">${k?k[0]:'🧰'}</div>
-     <div class="ttl"><span class="mn" style="color:${k?k[2]:'#e8b44a'}">${esc(c.who)}</span> ${c.ours?'asked for this':'left this '+esc(c.when)} <span class="chst">${state}${c.said_fixed&&c.state!=='open'?', and they marked it resolved':''}${c.resolved?' · ✅ resolved on GitHub':''}</span>
+     <div class="ttl"><span class="mn" style="color:${k?k[2]:'#e8b44a'}">${esc(c.who)}</span> ${c.mine?'found this, and you kept it to fix':c.ours?'asked for this':'left this '+esc(c.when)} <span class="chst">${state}${c.said_fixed&&c.state!=='open'?', and they marked it resolved':''}${c.resolved?' · ✅ resolved on GitHub':''}</span>
       <div class="chq">${chmd(first.text.length>420?first.text.slice(0,420)+'…':first.text)}</div>
       ${c.said.slice(1).map(x=>`<div class="chq"><b>${esc(x.who)}</b> ${chmd(x.text.slice(0,300))}</div>`).join('')}
       ${c.proof&&k?`<div class="why">${k?k[0]:'🗝️'} ${esc(c.proof)}${c.seconded?` <i>${name(c.second)}: ${esc(c.seconded)}</i>`:''}</div>`:''}
       ${(c.tried||[]).map(t=>`<div class="why" style="opacity:.75">🔒 ${t.no?`${name(t.who)} said ${esc(t.is)}, ${name(t.no)} said ${esc(t.said||'no')}`:name(t.who)+' could not tell'}: ${esc(t.why)}</div>`).join('')}
       <div class="btns">${c.state==='sealed'&&!c.sent?actBtn('🗝️ send someone',1,`sendTo(${c.id})`,'go'):''}
        ${c.state==='open'&&c.is==='scroll'&&!c.choice?actBtn('📜 still want it',0,`act('scroll',{chest:${c.id},pick:'keep'})`)+actBtn('let it go',0,`act('scroll',{chest:${c.id},pick:'drop'})`):''}
-       <a href="${esc(c.url)}" target="_blank" rel="noopener">on GitHub</a></div></div></div>`; }
+       ${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">on GitHub</a>`:''}</div></div></div>`; }
 function sendTo(id){ const c=S.chests.find(x=>x.id===id);
   document.getElementById('sheet').innerHTML=`
    <div class="h"><div class="av" style="background:#2c2412;border-color:#5c4820">🗝️</div>
@@ -531,15 +532,15 @@ async function goOn(){ onb.disabled=true; onb.textContent='Digging the way throu
   refuse(x.refused||'That did not work.'); renderDM(); }
 const LASTK = {cleared:'cleared',dropped:'you let it go',open:'found, never posted'};
 function lastTime(){ const v=S.visit; if(!v) return '';
-  return `<div class="hintline" style="margin:0 0 6px">🔁 Visit ${v.n}. ${v.before.url?`<a href="${esc(v.before.url)}" target="_blank" rel="noopener">Your last review</a>`:'Your last review'} was at ${esc(v.before.sha)}. ${v.changed.length?`${v.changed.length} file${v.changed.length>1?'s have':' has'} changed since.`:'The PR itself has not changed.'}</div>`
+  return `<div class="hintline" style="margin:0 0 6px">🔁 Visit ${v.n}. ${v.before.url?`<a href="${esc(v.before.url)}" target="_blank" rel="noopener">Your last review</a>`:own()?'Your last training':'Your last review'} was at ${esc(v.before.sha)}. ${v.changed.length?`${v.changed.length} file${v.changed.length>1?'s have':' has'} changed since.`:'The PR itself has not changed.'}</div>`
     +(v.known.length?`<details class="kn"><summary>📜 ${v.known.length} known from last time</summary>${v.known.map(k=>`<div><b style="color:${SEV[k.sev]}">${esc(k.name)}</b> ${esc(k.ttl)}
       <span class="mfile">${LASTK[k.kind]} · ${esc(k.file.split('/').pop())}${k.again?' · its code has changed':''}</span></div>`).join('')}</details>`:''); }
 function knownBefore(){ const k=(S.campaign||{}).known||[]; if(!k.length) return lastTime();
   return lastTime()+`<details class="kn"><summary>📜 ${k.length} known from earlier chapters</summary>${k.map(f=>`<div><b style="color:${SEV[f.sev]}">${esc(f.name)}</b> ${esc(f.ttl)}
     <span class="mfile">#${f.pr} · ${esc(f.file.split('/').pop())}${f.no?':'+f.no:''}${f.told?' · in its review':f.st==='slain'?' · confirmed, not posted':' · left open, not posted'}${(f.later||{}).v==='fixed'?` · fixed in #${f.later.pr}`:''}</span></div>`).join('')}</details>`; }
 function epilogue(){ const e=S.ending||{};
-  return `<div class="av">🏁</div><div class="nar"><em>This delve is finished.</em>
-    ${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">Open the review on GitHub</a> · `:''}Saved to <code>${esc(e.md)}</code>${spoils()}${chests().some(canResolve)?`<div style="margin-top:8px"><button class="tg" onclick="openResolve()">✅ Resolve settled comments on GitHub…</button></div>`:''}${onward()}</div>
+  return `<div class="av">🏁</div><div class="nar"><em>${own()?'Training is over.':'This delve is finished.'}</em>
+    ${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">Open the review on GitHub</a> · `:''}Saved to <code>${esc(e.md)}</code>${spoils()}${fixing()}${chests().some(canResolve)?`<div style="margin-top:8px"><button class="tg" onclick="openResolve()">✅ Resolve settled comments on GitHub…</button></div>`:''}${onward()}<div style="margin-top:8px"><a href="/${own()?'#training':''}">${own()?'🥋 Back to the training grounds':'📜 Back to the bounty board'}</a></div></div>
     <button class="tg" onclick="reopen()">keep playing</button>`; }
 async function reopen(){ await send1('/reopen',{id:location.pathname.split('/')[2]}); }
 function narrate(){
@@ -713,7 +714,7 @@ const adviceOn = ref => { const a=(S.advice||{})[ref]; if(!a) return null;
   if(String(ref)[0]==='c') return a;
   const m=mon(ref); return a.on===(cornered(m)?'cornered':alive(m)?'up':m.st) ? a : null; };
 const adv = ref => { const a=adviceOn(ref); return !a||a.v==='yours' ? '' :
-  `<span class="adv ${a.v}"><b>🕯️ ${a.v==='keep'?'Definitely keep':'Leave it out'}</b> ${esc(a.why)}</span>`; };
+  `<span class="adv ${a.v}"><b>🕯️ ${own()?(a.v==='keep'?'Fix it':'Leave it'):a.v==='keep'?'Definitely keep':'Leave it out'}</b> ${esc(a.why)}</span>`; };
 const herWay = (ref,otherwise) => { const a=adviceOn(ref); return !a||a.v==='yours' ? otherwise : a.v==='keep'; };
 function adviceBar(refs){ const n=v=>refs.filter(r=>(adviceOn(r)||{}).v===v).length, k=n('keep'), s=n('skip');
   if(!refs.length) return '';
@@ -738,8 +739,8 @@ async function openFinish(){
   const d=dark(), posted=S.ending&&S.ending.url;
   document.getElementById('sheet').innerHTML=`<div class="fin">
    <div class="h"><div class="av" style="background:#3a2d15;border-color:#5c4820">🏁</div>
-    <div><div class="nm" style="color:var(--gold)">Finish the delve</div>
-    <div class="tg3">pick what goes in the review, read it, then save it or post it</div></div></div>
+    <div><div class="nm" style="color:var(--gold)">${own()?'Finish training':'Finish the delve'}</div>
+    <div class="tg3">${own()?'pick what you want to fix. SnarkGirl can do it now, on your branch, or you save the list and do it yourself. She never commits or pushes':'pick what goes in the review, read it, then save it or post it'}</div></div></div>
    <div class="fcols"><div class="fpick">
      ${adviceBar([...g.slain,...g.corn,...g.up,...g.fled].map(m=>String(m.id)).concat(FP().map(c=>'c'+c.id)))}
      ${part('💀 Confirmed',g.slain,'Signed by everyone. These are findings.')}
@@ -752,22 +753,23 @@ async function openFinish(){
      ${!g.slain.length&&!g.corn.length&&!g.up.length?'<div class="hintline">No findings. The review will say what was checked.</div>':''}
      ${d.length?`<div class="hintline">🌑 ${d.length} file${d.length>1?'s':''} nobody entered. The review names ${d.length>1?'them':'it'}.</div>`:''}
      ${chests().some(canResolve)?`<button class="replay" style="margin-top:10px" onclick="openResolve()">✅ ${chests().filter(canResolve).length} settled. Resolve on GitHub…</button>`:''}
-     ${chests().some(c=>c.state!=='open')?`<div class="hintline">🧰 Never opened: ${chests().filter(c=>c.state!=='open').map(c=>`${esc(c.who)} on <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.file.split('/').pop())}</a>`).join(', ')}. The review does not mention them.</div>`:''}
-     ${allFixed(g)?'<div class="dbar" style="background:#152219;border-color:var(--gr);color:var(--gr)"><span>✅ Everything you asked for last time is settled, and nothing new is standing. Ready to approve?</span></div>':''}
+     ${chests().some(c=>c.state!=='open')?`<div class="hintline">🧰 Never opened: ${chests().filter(c=>c.state!=='open').map(c=>`${esc(c.who)} on ${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.file.split('/').pop())}</a>`:esc(c.file.split('/').pop())}`).join(', ')}. The review does not mention them.</div>`:''}
+     ${allFixed(g)?`<div class="dbar" style="background:#152219;border-color:var(--gr);color:var(--gr)"><span>✅ Everything ${own()?'from':'you asked for'} last time is settled, and nothing new is standing. ${own()?'Ready to hand it over.':'Ready to approve?'}</span></div>`:''}
      <div class="exhl" style="margin-top:12px">In your words</div>
      <textarea id="fnotebox" class="atkbox" placeholder="Optional. Goes at the top." oninput="clearTimeout(FIN.t);FIN.t=setTimeout(preview,350)"></textarea>
    </div><div class="fprev">
-     <div class="ftabs"><button class="tg on" data-t="review" onclick="finTab('review')">PR review</button>
+     <div class="ftabs"><button class="tg on" data-t="review" onclick="finTab('review')">${own()?'To fix':'PR review'}</button>
        <button class="tg" data-t="md" onclick="finTab('md')">Markdown file</button></div>
      <div id="fout"></div></div></div>
    <div id="fdbt"></div>
    <div class="netbar" id="ferr"></div>
    <div class="fact">
      <button class="cl" onclick="closeSheet()">not yet</button><span style="flex:1"></span>
-     <button class="cl" id="fsave" onclick="finish(null)">📄 Save markdown only</button>
+     ${own()?`<button class="cl" id="fsave" onclick="finish(null)">📄 Save to MD</button>
+     <button class="cl go" id="ffix" onclick="finish(null,true)">🔧 Fix now</button>`:`<button class="cl" id="fsave" onclick="finish(null)">📄 Save markdown only</button>
      ${posted?`<span class="hintline">Already posted to the PR.</span>`:`
      <select id="fev"><option value="COMMENT">Comment</option><option value="REQUEST_CHANGES">Request changes</option><option value="APPROVE">Approve</option></select>
-     <button class="cl go" id="fpost" onclick="finish(fev.value)">💬 Post to #${S.pr.number} as you</button>`}</div></div>`;
+     <button class="cl go" id="fpost" onclick="finish(fev.value)">💬 Post to #${S.pr.number} as you</button>`}`}</div></div>`;
   ov.classList.add('on'); preview(); }
 function finTab(t){ FIN.tab=t; document.querySelectorAll('.ftabs .tg').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); drawPreview(); }
 async function preview(){ const mine=FIN.n=(FIN.n||0)+1;
@@ -789,12 +791,20 @@ function drawPreview(){ if(!FIN.x) return; const r=FIN.x.review, box=t=>`<pre>${
     : `<div class="hintline">The review itself</div>${box(r.body)}`
       + r.comments.map(c=>`<div class="hintline">Inline on <b>${esc(c.path)}:${c.line}</b></div>${box(c.body)}`).join(''); }
 function finErr(t){ ferr.className='netbar'+(t?' bad':''); ferr.textContent=t?'🚫 '+t:''; }
-async function finish(post){ if(FIN.busy) return; FIN.busy=true; finErr('');
+async function finish(post,fix){ if(FIN.busy) return; FIN.busy=true; finErr('');
   document.querySelectorAll('.fact button').forEach(b=>b.disabled=true);
-  const x=await send1('finish',{picks:[...FIN.picks],note:fnotebox.value,post});
+  const x=await send1('finish',{picks:[...FIN.picks],note:fnotebox.value,post,fix});
   FIN.busy=false; document.querySelectorAll('.fact button').forEach(b=>b.disabled=false);
   if(x.refused) return finErr(x.refused);
-  closeSheet(); take(x.board); beep('loot'); T(post?'💬 Posted, and saved.':'📄 Saved.'); }
+  closeSheet(); take(x.board); beep('loot'); T(post?'💬 Posted, and saved.':fix?'🔧 Saved, and SnarkGirl is on it.':'📄 Saved.'); }
+/* Their own PR, after the ending: SnarkGirl fixing what they kept, in her chat. */
+function fixing(){ const f=S.fix, line=`SnarkGirl, fix what I kept on #${S.pr.number}`; if(!own()) return '';
+  if(!f) return `<div style="margin-top:8px"><button class="tg" onclick="fixNow()">🔧 Fix what I kept</button></div>`;
+  if(f.done) return `<div style="margin-top:8px"><em>🔧 Fixed, and yours to check.</em> It is in <code>${esc(f.path)}</code>, on <code>${esc(f.branch)}</code>. Nothing is committed.<br>${esc(f.what)}</div>`;
+  if(f.at) return `<div style="margin-top:8px"><em>🔧 SnarkGirl is fixing it</em> ${clock(f.at)} in <code>${esc(f.path)}</code>. If she has a question, it is in her chat.</div>`;
+  if(f.stuck) return `<div style="margin-top:8px"><em>🔧 SnarkGirl has not touched anything yet.</em> She needs something from you first, and is asking in her chat.<br><span class="hintline">${esc(f.stuck)}</span></div>`;
+  return `<div style="margin-top:8px"><em>🔧 Getting SnarkGirl on it.</em> ${S.call&&S.call.said?esc(S.call.said)+' ':''}If she does not start, tell her: <code>${esc(line)}</code></div>`; }
+async function fixNow(){ const x=await send1('fix',{}); if(x.refused) return refuse(x.refused); take(x.board); }
 function sheet(id){ const p=P()[id]; if(!p) return; const mx=20;
   document.getElementById('sheet').innerHTML=`
    <div class="h"><div class="av" style="background:${p.col}1a;border-color:${p.col}55">${p.ic}</div>
@@ -1011,7 +1021,7 @@ function renderAll(){
   wherep.hidden=!pl; if(pl) wherep.innerHTML=esc(pl.ic+' '+pl.n)+trail();
   if(tavern()) return;
   document.title=`#${S.pr.number} · The Delve`;
-  hp.textContent=`#${S.pr.number} ${S.pr.title} · ${S.pr.author} · +${S.pr.adds}/-${S.pr.dels}`;
+  hp.textContent=`${own()?'🥋 Training · ':''}#${S.pr.number} ${S.pr.title} · ${S.pr.author} · +${S.pr.adds}/-${S.pr.dels}`;
   replayb.hidden=!(S.log||[]).some(e=>e.beat==='kill');
   rail(); rooms();
   if(cur) go(cur); board(); renderBag(); dlgR(); renderDM();

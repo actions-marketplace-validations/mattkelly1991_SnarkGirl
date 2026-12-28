@@ -1,7 +1,10 @@
 """The Delve — the table server. One process, every session.
 
-  GET  /                      the lobby: every delve, resume or remove
-  GET  /sessions              the same, as JSON
+  GET  /                      the front page: the bounty board and the trophy wall
+  GET  /sessions              every delve
+  GET  /bounty?repo=&now=     every open PR, by what it needs from the player; see bounty.py
+  GET  /trophies              every finished delve
+  POST /bounty                {repo, number, lo, hi} set a delve up, or a campaign, and wake SnarkGirl
   POST /remove                {id} throw a delve away
   POST /reopen                {id} keep playing a finished one
   GET  /fonts/<file>          the two bundled faces
@@ -17,7 +20,8 @@
   POST /next                  {id} open a campaign's next chapter
   POST /d/<id>/resolve        {chests} resolve old review comments on GitHub, as the player
   POST /d/<id>/preview        {picks, note, event} what finishing would produce
-  POST /d/<id>/finish         {picks, note, post} the ending
+  POST /d/<id>/finish         {picks, note, post, fix} the ending
+  POST /d/<id>/fix            on their own PR: have SnarkGirl fix what they kept
 
 Nothing about a delve lives in this process, so it can be killed and restarted
 without losing anything. Start it with `delve.py`, which knows if it is current.
@@ -27,11 +31,13 @@ from urllib.parse import urlparse, parse_qs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import board as B
+import bounty
 import campaign
 import chests
 import crew
 import delve
 import ending
+import fixing
 import heroes
 import party
 import keeper
@@ -116,7 +122,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if 'status' in st:
             out['heroes'], out['trail'] = heroes.everyone(), campaign.trail_of(st)
             out['regulars'], out['seats'] = heroes.regulars(out['heroes']), party.MAX_PARTY
-            out['call'] = keeper.status(st, sid, quiet)
+            out['call'], out['pr'] = keeper.status(st, sid, quiet), dict(st['pr'], own=bounty.own(st))
         return out
 
     # ------------------------------------------------------------- GET
@@ -129,6 +135,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._file(path[1:])
             if path == '/':
                 return self._file('lobby.html')
+            if path == '/lobby.js':
+                return self._file('lobby.js')
+            if path == '/bounty':
+                return self._json(bounty.page((q.get('repo') or [None])[0], 'now' in q))
+            if path == '/trophies':
+                return self._json(bounty.trophies())
             if path == '/sessions':
                 return self._json(delve.summaries())
             if path == '/campaigns':
@@ -206,7 +218,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 self._json({'ok': True})
                 return threading.Thread(target=self.server.shutdown, daemon=True).start()
             if path == '/next':
-                return self._json({'link': '/d/%s/' % campaign.go_on(campaign.find(msg.get('id')))[0]})
+                chat = bounty.last_chat()
+                sid, _ = campaign.go_on(campaign.find(msg.get('id')))
+                bounty.seat(sid, chat)
+                return self._json({'link': '/d/%s/' % sid})
+            if path == '/bounty':
+                return self._json(bounty.take(msg.get('repo'), msg.get('number'), msg.get('lo'), msg.get('hi')))
             if path in ('/remove', '/reopen'):
                 sid = msg.get('id')
             if sid not in delve.ids():
@@ -244,8 +261,11 @@ class H(http.server.BaseHTTPRequestHandler):
                     'picks': ending.default_picks(st),
                     'disputed': ending.disputed(st),
                     'unchecked': {m['id']: B.unchecked(st, m) for m in st['monsters'] if B.unchecked(st, m)}})
+            if path == 'fix':
+                fixing.ask(sid)
+                return self._json({'ok': True, 'board': self._board(sid, B.load(file))})
             if path == 'finish':
-                done = ending.finish(sid, msg.get('picks'), msg.get('note', ''), msg.get('post'))
+                done = ending.finish(sid, msg.get('picks'), msg.get('note', ''), msg.get('post'), bool(msg.get('fix')))
                 return self._json({'ok': True, 'ending': done,
                                    'board': self._board(sid, B.load(file))})
         except B.Refused as e:

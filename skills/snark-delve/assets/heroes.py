@@ -161,6 +161,14 @@ def _open():
     return paid
 
 
+def ledger():
+    """{who: {delve: EXP}}, as it was paid."""
+    try:
+        return _read() or {}
+    except (OSError, ValueError):
+        return {}
+
+
 def everyone():
     """{who: their sheet}. Somebody who never came along is not in it."""
     try:

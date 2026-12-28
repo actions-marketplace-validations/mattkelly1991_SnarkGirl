@@ -73,6 +73,7 @@ def blank(pr=None):
         'chests': [],                      # old review comments nobody resolved; see chests.py
         'visit': None,                     # going back to a PR: what is different since last time; see visits.py
         'campaign': None,                  # which one, what came before, what comes after; see campaign.py
+        'fix': None,                       # on their own PR: what SnarkGirl is doing about it; see fixing.py
         'advice': {},                      # what SnarkGirl would put in the review, and leave out; only the Hand decides
         'mail': [],                        # what the Hand asked a teammate by name, unanswered
         'open': [],                        # raises and runs still waiting on SnarkGirl

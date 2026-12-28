@@ -30,16 +30,16 @@
     Print the discovered stack and planned actions without touching the working tree.
 
 .EXAMPLE
-    .\sync-pr-stack.ps1 -Pr 3499
+    .\sync-pr-stack.ps1 -Pr 101
 
 .EXAMPLE
-    .\sync-pr-stack.ps1 -Pr 3499 -Continue
+    .\sync-pr-stack.ps1 -Pr 101 -Continue
 
 .EXAMPLE
-    .\sync-pr-stack.ps1 -Pr 3499 -DryRun
+    .\sync-pr-stack.ps1 -Pr 101 -DryRun
 
 .EXAMPLE
-    .\sync-pr-stack.ps1 -Pr 3500 -AboveOnly
+    .\sync-pr-stack.ps1 -Pr 102 -AboveOnly
 #>
 
 param(

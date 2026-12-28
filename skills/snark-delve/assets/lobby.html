@@ -1,77 +1,66 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>The Delve</title>
+<html lang="en"><head><meta charset="utf-8"><title>The Delve · Bounty board</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 :root{--bg:#0b0910;--p:#17121f;--line:#2e2740;--ink:#ece6f5;--dim:#9b90b4;--gold:#e8b44a;--cy:#5ad8e0;--gr:#7ddb8f;--red:#ff8f8f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,Segoe UI,sans-serif}
-main{max-width:860px;margin:0 auto;padding:44px 20px}
-h1{font:600 42px/1.1 var(--display);margin:0}h1 b{color:var(--gold)}
-.sub{color:var(--dim);margin:4px 0 26px}
-.d{display:flex;gap:16px;align-items:center;background:var(--p);border:1px solid var(--line);border-left:3px solid var(--gold);
-border-radius:11px;padding:14px 16px;margin-bottom:10px}
-.d.finished{border-left-color:var(--gr)}
+main{max-width:980px;margin:0 auto;padding:36px 20px 80px}
+header{display:flex;gap:18px;align-items:end;flex-wrap:wrap;margin-bottom:20px}
+h1{font:600 42px/1.1 var(--display);margin:0;flex:1}h1 b{color:var(--gold)}
+h2{font:600 24px/1.2 var(--display);margin:28px 0 8px}h2 i{font:600 13px system-ui;color:var(--dim);margin-left:4px}
+button,select,input{font:inherit}
+[role=tablist]{display:flex;gap:6px}
+[role=tab]{background:none;border:1px solid var(--line);color:var(--dim);border-radius:9px;padding:8px 15px;cursor:pointer}
+[role=tab][data-n]:not([data-n=''])::after{content:'⚔️ ' attr(data-n);font-size:11px;margin-left:8px}
+[role=tab][aria-selected=true]{border-color:var(--gold);color:var(--gold);background:#1f1826}
+#top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+#q{flex:1;min-width:180px;background:var(--p);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:8px 13px}
+#news{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:12.5px}.wall #news,.wall #filters{display:none}
+.lk{background:none;border:0;color:var(--cy);cursor:pointer;padding:0;text-decoration:underline}.lk:disabled{opacity:.5;cursor:default}
+.bad{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:9px}
+.row select{background:var(--p);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 9px;font-size:12.5px;max-width:220px}
+.row label{color:var(--dim);font-size:12.5px;cursor:pointer}.row input{accent-color:var(--gold);vertical-align:-2px}
+.chip{background:var(--p);border:1px solid var(--line);color:var(--dim);border-radius:99px;padding:3px 11px;font-size:12px;cursor:pointer}
+.chip i{font-style:normal;opacity:.6}.chip:hover{border-color:var(--c)}.chip.on{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 28%,var(--p))}.chips{gap:6px}
+.d{display:flex;gap:16px;align-items:center;background:var(--p);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:11px;padding:12px 16px;margin-bottom:9px}
+.d.moved{border-left-color:var(--cy)}.d.waiting{border-left-color:#3d3458;opacity:.85}.d.open{border-left-color:var(--red)}
 .d .b{flex:1;min-width:0}
-.d a.n{color:var(--ink);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
-.d a.n:hover{color:var(--gold)}
-.m{color:var(--dim);font-size:12px;margin-top:3px}.m a{color:var(--cy)}
+a.n{color:var(--ink);font-weight:600;text-decoration:none;overflow-wrap:anywhere}a.n:hover{color:var(--gold)}
+.m{color:var(--dim);font-size:12px;margin-top:3px}.m a{color:var(--cy)}.m b{color:var(--ink)}.m.h{margin:-4px 0 10px}
+.add{color:var(--gr)}.del{color:var(--red)}
+.ls{display:flex;flex-wrap:wrap;gap:5px}.lb{font-size:11px;color:var(--dim);border-left:3px solid var(--c);padding-left:5px;margin:5px 5px 0 0}
 .a{display:flex;gap:7px;flex:none}
-.a a,.a button{background:#221b30;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 13px;
-font:inherit;font-size:12.5px;cursor:pointer;text-decoration:none}
+.a a,.a button,.sh button,.line a,.line button{background:#221b30;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;text-decoration:none}
 .a .go{background:var(--gold);color:#241a06;border-color:var(--gold);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
 .a .rm:hover{border-color:var(--red);color:var(--red)}
-.empty{border:1px dashed var(--line);border-radius:11px;padding:30px;text-align:center;color:var(--dim)}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.stack{border:1px dashed #4a3f66;border-radius:13px;padding:10px 10px 1px;margin-bottom:11px}.sh{display:flex;gap:12px;align-items:center;margin:0 4px 9px;color:var(--dim);font-size:12.5px}.sh span{flex:1}
+.wait{margin-top:26px}.wait summary{cursor:pointer}.wait summary h2{display:inline-block;margin:0 10px 10px 0}
+.empty{border:1px dashed var(--line);border-radius:11px;padding:30px;text-align:center;color:var(--dim)}.none,.hid{color:var(--dim);font-size:13px}.hid{margin-top:22px;text-align:center}
 code{color:var(--cy)}
-.camp{background:var(--p);border:1px solid var(--line);border-left:3px solid #c9a6ff;border-radius:11px;padding:14px 16px;margin-bottom:10px}
-.camp ol{list-style:none;margin:10px 0 0;padding:0}.camp li{display:flex;gap:10px;align-items:baseline;padding:4px 0;color:var(--dim)}.camp li.now{color:var(--ink)}
+#say{border-radius:10px}#say.ok,#say.bad{padding:12px 15px;margin-bottom:14px;background:#2a1620;border:1px solid var(--red)}#say.ok{background:#241d12;border-color:var(--gold);color:var(--ink)}
+.line{display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap}.line code{background:#0d0a15;border-radius:7px;padding:7px 11px;flex:1;min-width:200px}
+.camp{background:var(--p);border:1px solid var(--line);border-left:3px solid #c9a6ff;border-radius:11px;padding:12px 16px;margin-bottom:9px}
+.camp summary{cursor:pointer}.camp summary .a{float:right}
+.camp ol{list-style:none;margin:12px 0 0;padding:0;clear:both}.camp li{display:flex;gap:10px;align-items:baseline;padding:4px 0;color:var(--dim)}.camp li.now{color:var(--ink)}
 .camp li a{color:inherit}.camp li>span:first-child{width:22px;text-align:center;flex:none}.camp .t{flex:1;min-width:0;overflow-wrap:anywhere}
-#heroes{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}#heroes:not(:empty)::before{content:'Who you travel with';flex-basis:100%;font:600 20px var(--display);margin-top:24px}
-.he{background:var(--p);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:9px;padding:9px 13px;min-width:190px;flex:1 1 190px;max-width:270px}
+#heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.he{background:var(--p);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:9px;padding:9px 13px}
 .he b{color:var(--c)}.he i{display:block;height:4px;border-radius:3px;background:#241d33;margin:7px 0 5px;overflow:hidden}.he u{display:block;height:100%;background:var(--c)}
-#err{color:var(--red);min-height:21px;margin-bottom:8px}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:11px}
+.tr{--v:#5a4d78;background:var(--p);border:1px solid var(--line);border-top:3px solid var(--v);border-radius:11px;padding:13px 15px;display:flex;flex-direction:column;gap:8px}
+.tr.APPROVED{--v:var(--gr)}.tr.CHANGES_REQUESTED{--v:var(--red)}.tr.COMMENTED{--v:var(--cy)}
+.tt{display:flex;gap:11px}.pl{font-size:23px;line-height:1.2}.vd{font-size:12.5px;font-weight:600}
+.pt{display:flex;flex-wrap:wrap;gap:3px 11px;font-size:12.5px}.pt span{color:var(--c)}.pt i{font-style:normal;color:var(--dim);font-size:11px}
+.ft{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;margin-top:auto;font-size:12.5px;color:var(--dim)}.ft b{color:var(--gold)}
 @media(max-width:620px){.d{flex-direction:column;align-items:stretch}}
 </style></head><body><main>
-<h1>🕯️ The De<b>l</b>ve</h1>
-<div class="sub">Start one by telling SnarkGirl <code>delve #1234</code>. To pick one back up with her at the table, tell her <code>resume #1234</code>.</div>
-<div id="err" role="alert"></div><div id="camps"></div><div id="list"></div><div id="heroes"></div>
-</main><script>
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const n=(k,one,many)=>k+' '+(k===1?one:many||one);
-let L=[];
-function ago(t){ const s=Date.now()/1000-t;
-  for(const [z,u] of [[86400,'day'],[3600,'hour'],[60,'minute']]) if(s>=z) return n(Math.floor(s/z),u,u+'s')+' ago';
-  return 'just now'; }
-async function load(){ try{ L=await (await fetch('/sessions',{cache:'no-store'})).json(); }
-  catch(e){ err.textContent='The table server is closed. Ask SnarkGirl to resume a delve.'; return; }
-  try{ const C=await (await fetch('/campaigns',{cache:'no-store'})).json(), ic={done:'✅',skipped:'⏭️',open:'⚔️',ahead:'🌑'};
-    camps.innerHTML=C.map(c=>{ const now=c.parts.find(p=>p.now);
-      return `<div class="camp"><div class="d" style="all:unset;display:flex;gap:16px;align-items:center"><div class="b"><b>Campaign: ${n(c.parts.filter(p=>!p.finale).length,'PR','PRs')} in ${esc(c.repo)}</b>
-        <div class="m">${c.over?'finished':`${c.parts.filter(p=>p.state==='done').length} of ${c.parts.length} parts done`}</div></div>
-        <div class="a">${now?(now.link?`<a class="go" href="${esc(now.link)}">Go on</a>`:`<button class="go" onclick="onward(this,'${esc(c.id)}')">Open #${now.number}</button>`):''}</div></div>
-      <ol>${c.parts.map(p=>`<li class="${p.now?'now':''}"><span>${ic[p.state]}</span><span class="t">${p.link?`<a href="${esc(p.link)}">`:''}${p.finale?'The finale: the whole stack at once':`#${p.number} ${esc(p.title)}`}${p.link?'</a>':''}</span>
-        <span class="m" style="margin:0">${p.state==='done'?`${p.slain} slain`:p.state==='skipped'?'skipped':''}${p.url?` · <a href="${esc(p.url)}" target="_blank" rel="noopener">review</a>`:''}</span></li>`).join('')}</ol></div>`; }).join(''); }catch(e){}
-  list.innerHTML=L.map((s,i)=>{ const done=s.status==='finished', e=s.ending||{};
-    return `<div class="d ${esc(s.status)}"><div class="b"><a class="n" href="/d/${esc(s.id)}/">#${s.pr.number} ${esc(s.pr.title)}</a>
-      <div class="m">${esc(s.pr.repo)} · ${done?'finished':s.stage==='tavern'?'still in the tavern':(s.place?s.place.ic+' '+esc(s.place.n)+', ':'')+(s.visit>1?'visit '+s.visit+', ':'')+'round '+s.round+', '+(s.turn==='hand'?'your turn':'party acting')} · ${ago(s.at)}</div>
-      <div class="m">💀 ${s.slain} slain · 👾 ${s.standing} standing · 🌫️ ${s.fled} fled · ${s.rooms-s.unexplored} of ${n(s.rooms,'file','files')} entered
-      ${e.url?` · <a href="${esc(e.url)}" target="_blank" rel="noopener">review on GitHub</a>`:''}</div></div>
-      <div class="a"><a class="${done?'':'go'}" href="/d/${esc(s.id)}/">${done?'View':'Open'}</a>
-      <button class="rm" onclick="rm(${i})">Remove</button></div></div>`; }).join('')
-    || '<div class="empty">No delves yet.</div>';
-  try{ const H=await (await fetch('/heroes',{cache:'no-store'})).json();
-    heroes.innerHTML=H.map(h=>`<div class="he" style="--c:${h.col}">${h.ic} <b>${esc(h.n)}</b> level ${h.lv}<i><u style="width:${(h.xp-h.floor)/(h.next-h.floor)*100}%"></u></i>
-      <div class="m" style="margin:0">${esc(h.rank)} · ${h.xp}/${h.next} EXP · ${n(h.delves,'delve','delves')}</div></div>`).join(''); }catch(e){} }
-async function onward(b,id){ b.disabled=true; b.textContent='Digging the way through…'; err.textContent='';
-  try{ const r=await (await fetch('/next',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})).json();
-    if(r.link){ location.href=r.link; return; } err.textContent=r.refused||r.error; }catch(e){ err.textContent='That did not go through: '+e.message; }
-  load(); }
-async function rm(i){ const s=L[i], open=s.status!=='finished';
-  if(!confirm(`Remove the delve for #${s.pr.number}?\n\n`+(open?`It is not finished: ${s.slain} slain and ${s.standing} standing will be lost.\n`:'')
-    +'This deletes its board and its worktree. Reviews you saved are kept.')) return;
-  err.textContent='';
-  try{ const r=await (await fetch('/remove',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({id:s.id,force:true})})).json();
-    err.textContent=r.refused||r.error||''; }catch(e){ err.textContent='That did not go through: '+e.message; }
-  load(); }
-load(); addEventListener('focus',load);
-</script></body></html>
+<header><h1>🕯️ The De<b>l</b>ve</h1><div role="tablist"><button role="tab" id="tb" onclick="go('board')">📜 Bounties</button><button role="tab" id="to" onclick="go('own')">🥋 Training Grounds</button><button role="tab" id="tw" onclick="go('wall')">🏆 Trophies</button></div></header>
+<div id="say" role="alert"></div>
+<div id="open"></div><div id="camps"></div>
+<div id="top"><input id="q" type="search" placeholder="Search by number, title or name" aria-label="Search" oninput="if(F){F.q=this.value;}draw()"><div id="news"></div></div>
+<div id="filters"></div><div id="main"></div>
+</main><script src="/lobby.js"></script></body></html>

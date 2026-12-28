@@ -7,6 +7,8 @@ cave.py         builds a starting board from mechanical facts only
 party.py        the seven classes, who suits a PR, and how big a place it is
 visits.py       going back to a PR after new commits: what was asked, what changed
 chests.py       old review comments: fetched as chests, resolved on the player's click
+fixing.py       their own PR: where SnarkGirl may fix what they kept, and what there is to do
+bounty.py       every open PR, by what it needs from the player; starting one from there
 campaign.py     a stack of PRs: the order, and what one chapter hands to the next
 heroes.py       EXP and levels, worked out from finished boards
 table.py        one server for every delve; its docstring lists the endpoints
@@ -17,7 +19,7 @@ lab.py          a throwaway copy to test in, and what this machine can test with
 keeper.py       wakes SnarkGirl in her own window, or calls a stand-in
 plain.py        keeps characters and game words out of the posted review
 ending.py       the board as a markdown file, and as a GitHub review
-lobby.html      every delve, open or remove
+lobby.html/.js  the front page: the bounty board and the trophy wall
 board.html/js   one delve. renders; owns nothing but the sound toggle
 tavern.js/css   the opening: notice, level, party
 test_delve.py   python -m unittest test_delve

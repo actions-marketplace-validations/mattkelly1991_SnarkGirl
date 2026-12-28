@@ -73,7 +73,7 @@ SnarkGirl invents each contributor's club name the **first time** they appear, t
   > `World Cup club: {handle} = {club name}`
 
   Before every kickoff she looks this up first. If it exists, she reuses it verbatim. If not, she invents one and stores it.
-- **Deterministic generation (so it's stable even with no memory yet).** Derive a club name from the lowercased handle so two cold starts produce the same result: a football-flavoured name built from the handle (e.g. a `{root} {suffix}` where `suffix ∈ {FC, United, City, Athletic, Rovers, Wanderers, Albion, Town}`), seeded by the handle's characters. Keep it punchy and SnarkGirl-flavoured. Examples: `mattkelly1991 → Kelly's Coders FC`, `octocat → Octocat Athletic`, `austinbhale → Hale City`.
+- **Deterministic generation (so it's stable even with no memory yet).** Derive a club name from the lowercased handle so two cold starts produce the same result: a football-flavoured name built from the handle (e.g. a `{root} {suffix}` where `suffix ∈ {FC, United, City, Athletic, Rovers, Wanderers, Albion, Town}`), seeded by the handle's characters. Keep it punchy and SnarkGirl-flavoured. Examples: `mattkelly1991 → Kelly's Coders FC`, `octocat → Octocat Athletic`, `hubot → Hubot City`.
 - **Never** rename a club mid-season. The club name is the table key in `gm.py record`, so changing it silently splits a person's season into two rows.
 
 ### Squads — who's on the pitch 👕
@@ -298,7 +298,7 @@ If any step fails (no python/node, can't open browser), don't block — fall bac
   "wiki": { "url": "https://github.com/acme/repo/wiki", "page": "Match-12", "seq": 12, "signatureOk": true },
 
   "champion": { "team": "Octocat Athletic", "blurb": "Never trailed in the knockouts." },
-  "awards": { "goldenBall": "Octocat Athletic", "goldenBoot": "SnarkGirl (5)", "goldenGlove": "Octocat Athletic (2)", "bestYoung": "Kelly's Coders FC", "woodenSpoon": "Hale City" },
+  "awards": { "goldenBall": "Octocat Athletic", "goldenBoot": "SnarkGirl (5)", "goldenGlove": "Octocat Athletic (2)", "bestYoung": "Kelly's Coders FC", "woodenSpoon": "Hubot City" },
   "finalCommentary": "SnarkGirl's full closing commentary (finished phase only)"
 }
 ```

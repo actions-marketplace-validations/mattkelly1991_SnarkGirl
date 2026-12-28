@@ -190,7 +190,7 @@ def report(st, note=''):
             what = {'treasure': 'already fixed', 'spectre': 'FALSE POSITIVE, %s was wrong' % unping(c['who']), 'mimic': 'still applies', 'moot': 'not a problem now', 'empty': 'not a problem now',
                     'scroll': {'keep': 'you still want it', 'drop': 'you let it go'}.get(c.get('choice'), 'yours to decide')}.get(c.get('is'), 'not checked')
             if c['state'] != 'gone':
-                out += ['- **%s%s** [%s](%s) on %s: %s %s' % (what, ', resolved' if c.get('resolved') else '', unping(c['who']), c['url'], where(c),
+                out += ['- **%s%s** %s on %s: %s %s' % (what, ', resolved' if c.get('resolved') else '', '[%s](%s)' % (unping(c['who']), c['url']) if c['url'] else c['who'], where(c),
                                                               prose(c['said'][0]['text'])[:200], '(%s)' % prose(c['proof']) if c.get('proof') else '')]
         out += ['']
     if g['banished']:
@@ -226,7 +226,8 @@ def default_picks(st):
 
 
 def link(c):
-    return '[%s](%s)' % ('What the last review asked' if c.get('ours') else unping(c['who']) + '\u2019s comment', c['url'])
+    who = 'What the last review asked' if c.get('ours') else unping(c['who']) + '\u2019s comment'
+    return '[%s](%s)' % (who, c['url']) if c['url'] else who
 
 
 def fixed_since(st):
@@ -345,10 +346,13 @@ def send(pr, payload):
     return json.loads(r.stdout)['html_url']
 
 
-def finish(sid, picks=None, note='', post=None):
-    """Save the markdown, optionally post the review, and close the delve."""
+def finish(sid, picks=None, note='', post=None, fix=False):
+    """Save the markdown, optionally post the review, and close the delve. fix: on their own PR, have SnarkGirl fix what they kept."""
+    import bounty
+    import fixing
     path = delve.board_path(sid)
     with B.transaction(path) as st:
+        st['pr']['own'] = bounty.own(st)
         if st['status'] == 'finished':
             raise B.Refused('This delve is already finished. Reopen it to change the ending.')
         if st['status'] == 'posting':
@@ -356,6 +360,13 @@ def finish(sid, picks=None, note='', post=None):
         old = st['ending'] or {}
         if post and old.get('url') and old.get('head') == st['pr'].get('head'):
             raise B.Refused('This was already posted: %s' % old['url'])
+        if st['pr']['own'] and post not in (None, 'COMMENT'):
+            raise B.Refused('GitHub does not let anybody approve or block their own PR. Save it, or post it as a comment.')
+        if fix:
+            if not st['pr']['own']:
+                raise B.Refused('This is not your PR. Tell its author instead.')
+            if not fixing.todo(dict(st, ending={'kept': default_picks(st) if picks is None else picks})):
+                raise B.Refused('Nothing you ticked needs fixing.')
         payload = review(st, picks, note, post) if post else None
         text = report(st, note)
         st['status'] = 'posting' if post else 'open'
@@ -372,9 +383,13 @@ def finish(sid, picks=None, note='', post=None):
     with B.transaction(path) as st:
         st['status'] = 'finished'
         st['actions'].append({'id': max([a['id'] for a in st['actions']] + [0]) + 1,
-                              'kind': 'finish', 'saved': md, 'posted': url, 'at': time.time()})
-        st['ending'] = {'md': md, 'url': url, 'head': st['pr'].get('head'), 'at': time.time(),
+                              'kind': 'finish', 'saved': md, 'posted': url, 'at': time.time(),
+                              **({'fix': 'They want you to fix what they kept, now: `delve.py fix %s`' % st['pr']['number']} if fix else {})})
+        st['fix'] = None
+        st['ending'] = {'md': md, 'url': url, 'kept': default_picks(st) if picks is None else picks, 'event': post or old.get('event'), 'head': st['pr'].get('head'), 'at': time.time(), 'note': note.strip(),
                         'told': (default_picks(st) if picks is None else picks) if post else old.get('told') if url else []}
+    if fix:
+        fixing.ask(sid)
     import campaign
     import heroes
     try:

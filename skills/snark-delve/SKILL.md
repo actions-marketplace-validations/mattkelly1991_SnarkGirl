@@ -45,7 +45,13 @@ All of it goes through `delve.py`, run straight from this skill's `assets/` fold
 | "get rid of #1234" | `python delve.py remove 1234` |
 | "do the whole stack", "campaign for #1234" | `python delve.py campaign 1234 --clone <their clone>`, then `next`. See [Campaigns](#campaigns) |
 
-`new` and `resume` start the table server if it is not running and print the board's link. One server hosts every delve, and `http://127.0.0.1:8744/` is the lobby, where the user can open or remove any of them. If `new` says there is already a delve for that PR, offer to resume it.
+`new` and `resume` start the table server if it is not running and print the board's link. One server hosts every delve, and `http://127.0.0.1:8744/` is the front page: the [bounty board](#the-bounty-board) and the trophy wall. If `new` says there is already a delve for that PR, offer to resume it.
+
+### The bounty board
+
+The front page sorts every open PR of a repo they have delved in: **Reopened** (something was pushed since they looked, or they were asked again), **New**, and **Waiting on them**. It says what they said last time, how many of their comments are resolved, and whether the PR itself changed or was only rebased. Their own PRs are in the [Training Grounds](#training-grounds) next to it. The trophy wall has every finished delve: who came along, the verdict, the kills and the EXP. "What should I review?" and "did anyone fix what I asked for?" are both answered there, so offer the link.
+
+**Take it** and **Go back in** run `new` for them, **Take all as a campaign** runs `campaign` and `next`, and then the table prompts the Copilot chat you last played from. So a prompt can arrive about a PR nobody mentioned to you. It says that it comes from the board: do what it says, starting with this skill and the briefing it names. The player is already in the tavern, so put the notice up first. Do not run `new` again. If you were in the middle of something else in that chat, say so there, and come back to it after.
 
 ### 1. What `new` does
 
@@ -84,6 +90,29 @@ On a return visit:
 - The party comes back healed, with the pack, and earns fresh EXP.
 - The review is a follow-up: it links the last one, lists what is fixed, and points at what is not. When everything is settled and nothing new is standing, Finish says so. Whether to approve is the player's call: never pick it for them.
 
+### Training Grounds
+
+When the player wrote the PR themselves, it is training: they want to find what is wrong with it before anybody else does. The briefing and `show` say so, and it has a tab of its own on the front page.
+
+- **It is the same delve, with the same rules, and just as hard.** Do not go easy because it is theirs. Tease them about it, never about being the kind of person who writes bugs.
+- **They are the author.** When they say why something is the way it is, that is a fact about what they meant, and not proof that the code does it.
+- **It is private.** Finish does not post it. They pick **Save to MD**, or [**Fix now**](#fix-now).
+- **`advise` means "fix this before you hand it over".** `keep` is what a reviewer would send back, and what would embarrass them. Small things weigh more here, because fixing them now costs nobody a review round.
+- **Going back in checks what they kept**, posted or not. It all comes back as chests, as in [Going back](#going-back).
+- **Do not fix anything until they click Fix now, or ask for it.** Never in the worktree of the delve.
+
+#### Fix now
+
+They picked what they want fixed, and clicked. It arrives through `wake`, as a `finish` action with a `fix` line, or as a prompt from the table. That click lets you change files on their branch. It does not let you commit, push, reply or resolve anything.
+
+1. **`python delve.py fix 1234`** says where to work and what to do. It uses the folder their branch is checked out in if that is clean, and otherwise makes one of its own, `<clone>-fix-<N>`. **If it refuses, ask the player in the chat**, and never work around it: it refuses because there is work of theirs in the way.
+2. **Fix what is on the list, and nothing else.** Read the code first: the finding says what is wrong, and not how it should be. Match the code around it. For one that says NOT CONFIRMED, find out whether it is real before you touch anything.
+3. **If the right fix is a decision**, such as a changed interface, a migration, or two reasonable ways, ask them in the chat first. If one turns out not to be a bug, leave it and say so.
+4. **Show that it works.** Add or change a test where the repo has them, and run what covers it. Say what you could not run.
+5. **`python delve.py fix 1234 --done "..."`**: what you changed, what you left and why, what you ran. They see it on the board. Then tell them in the chat too, with the folder and `git diff`.
+
+They look at it, commit and push. If the PR is in a stack, remind them that the ones above it need it too: `snark-stack-sync` does that. **Train again** then checks whether it really worked, with fresh eyes. When it is pushed and the folder is one that `fix` made, offer to remove it.
+
 ### 3. Removing
 
 `remove` deletes the board, the worktree and the ref. Reviews already saved are kept. It refuses if the delve is unfinished or the worktree has uncommitted files. **Tell the user what would be lost and get a yes before using `--force`.**
@@ -97,7 +126,7 @@ python dm.py -s 1234 wake              # which delve, when more than one is open
 
 **Run it as a background command, and re-arm it every single time it returns** — including right after a `hand-back`. It exits when the Hand acts, which is what wakes her. A table with no `wake` armed looks alive to the player and is not: in testing the user watched "The party is moving" forever. The cursor is on disk, so a late re-arm catches up on whatever landed in between.
 
-**If your listener dies, the board comes and gets you.** `dm.py` writes down which window you are in. If that is a Copilot chat on copilot-agent-bridge, the table prompts that same chat when something is waiting and you are neither listening nor working, even after the bridge closed you for being idle. The prompt says it comes from the board: do what it says, starting with `show`. Anywhere else, the board tells the player to type something in your window. **🕯️ Wake her up** does the same by hand.
+**If your listener dies, the board comes and gets you.** `dm.py` writes down which window you are in. If that is a Copilot chat on a bridge that can prompt it, the table prompts that same chat when something is waiting and you are neither listening nor working, even after the bridge closed you for being idle. The prompt says it comes from the board: do what it says, starting with `show`. Anywhere else, the board tells the player to type something in your window. **🕯️ Wake her up** does the same by hand.
 
 **A stand-in is the last resort**, and only on the player's click. **Use a stand-in** launches Claude Code or Copilot in the background, in a new session that reads the board and carries on. From then on the table calls her by itself, but only while your own window cannot be reached. Your first move, or `take-over`, ends that. She is deliberately limited: read-only git, reading files, and moves on the board. She cannot run the Hand's commands or touch GitHub. While she is playing, your `wake` simply waits and your moves are refused; `dm.py take-over` takes the table back. If you were called this way, your instructions say so: do not arm `wake`, just stop when it is the Hand's move.
 
@@ -145,7 +174,7 @@ The place comes from the PR's real size, leaving out lockfiles and generated cod
 2. **Newest of each line.** The *name* is the size and the *number* is the version, so compare numbers only within one name: GPT-6.1 Terra is newer than GPT-6 Sol and still smaller. If two versions of one line are listed, the older one does not exist.
 3. **One vendor per teammate** when the host has several (one Claude, one GPT, one Gemini or whatever else is there). Different vendors miss different things, which is what makes the huddle worth having.
 4. **Only one vendor available?** Put `{"model": "", "label": "Same as SnarkGirl"}` first in `legendary`, and that vendor's other sizes in the others. An empty id means: launch without naming a model.
-5. **The player's own Claude is added for you.** If Claude Code is installed, `quest` puts `bridge/haiku`, `bridge/sonnet` or `bridge/opus` last in each pool. Those run on the player's own Claude Code login instead of Copilot. They are the models copilot-agent-bridge serves, but `crew.py` launches Claude Code directly, because the bridge would let a teammate edit files. Its `gpt-*` models are not offered for the same reason. In a delve that is already going, `dm.py cast ranger=bridge/opus` switches someone over.
+5. **The player's own Claude is added for you.** If Claude Code is installed, `quest` puts `bridge/haiku`, `bridge/sonnet` or `bridge/opus` last in each pool. Those run on the player's own Claude Code login instead of Copilot. They are the models a Copilot bridge can serve, but `crew.py` launches Claude Code directly, because the bridge would let a teammate edit files. Its `gpt-*` models are not offered for the same reason. In a delve that is already going, `dm.py cast ranger=bridge/opus` switches someone over.
 6. **A line that is not in the table below?** Look it up in [GitHub's model comparison](https://docs.github.com/en/copilot/reference/ai-models/model-comparison) and [pricing](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing). Do not guess from the name.
 7. **A model fails to launch?** Recast that teammate on SnarkGirl's own model and tell the player.
 
@@ -296,7 +325,7 @@ A delve that began before there was HP carries on without it.
 
 ## EXP: what everyone keeps
 
-Finishing a delve pays EXP to the Hand and to each class, **whichever model was playing it**. `heroes.py` works it out from the finished board. You never award any, and there is no command for it. `python delve.py heroes` prints where everyone stands, and the lobby shows it.
+Finishing a delve pays EXP to the Hand and to each class, **whichever model was playing it**. `heroes.py` works it out from the finished board. You never award any, and there is no command for it. `python delve.py heroes` prints where everyone stands, and the trophy wall shows it.
 
 | | EXP |
 |---|---|
@@ -578,7 +607,7 @@ A single local page, CRPG-shaped: **portrait rail → code viewport → quest lo
       /       \
  table.py     dm.py                 the server and SnarkGirl, same rules
      |
- lobby.html   board.js              render. own nothing but the sound toggle.
+ lobby.js     board.js              render. own nothing but preferences: the sound, the filters.
                   |
               ending.py             the board, turned into a review
 ```
@@ -615,7 +644,7 @@ Learned by breaking. Do not relearn them.
 A stack of PRs is one adventure. **Each PR is a chapter**, bottom to top, and each chapter is an ordinary delve with its own review.
 
 ```bash
-python delve.py campaign 3280 --clone <their clone>   # finds the stack from any PR in it, and shows where you are
+python delve.py campaign 1234 --clone <their clone>   # finds the stack from any PR in it, and shows where you are
 python delve.py next                                  # opens the next chapter; run it again to find the open one
 python delve.py next --skip                           # leave one out
 ```
@@ -628,7 +657,7 @@ python delve.py next --skip                           # leave one out
 - **Look up the stack before you tell somebody about a bug.** A later PR may already fix it. `show` names the findings whose file changes again further up, and the command to look. Then record what you saw, for the author:
 
   ```bash
-  python dm.py later 4 fixed --pr 4696 --why "The null check is added in ResolvePart."
+  python dm.py later 4 fixed --pr 1240 --why "The null check is added in the loader."
   python dm.py later 4 open --why "The later change is in another method."
   ```
 
@@ -636,7 +665,7 @@ python delve.py next --skip                           # leave one out
 - **Two PRs that disagree is a finding of the later one.** From the second chapter on, have the party look at how it fits with what is below: does it contradict an earlier PR, drop something one added, or break if they merge one at a time? It goes in that chapter's review, on the PR that does it.
 - Every review is still posted by the player's own click, one PR at a time. When the last chapter is done, a summary of the whole campaign is saved next to the reviews.
 
-`python delve.py campaign 3280 --forget` drops the campaign and keeps its delves.
+`python delve.py campaign 1234 --forget` drops the campaign and keeps its delves.
 
 ---
 

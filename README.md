@@ -36,7 +36,7 @@ Works with any casing/spacing: `SnarkGirl`, `snarkgirl`, `Snark Girl`, `@SnarkGi
 | **snark-supreme** | The Gauntlet Supreme — the ultimate adversarial review. Council attacks, Sisterhood defends for X rounds, then SnarkGirl delivers the final verdict. Works on PRs and branches. |
 | **snark-battle-royale** | The Battle Royale — 10-20 AI contestants drop onto your diff, hunt real bugs to survive, fight skirmishes over findings, and starve if they find nothing. SnarkGirl is the Game Master. Last one standing wins; the spoils are battle-tested findings. |
 | **snark-world-cup** | The World Cup — a multiplayer football tournament where real people compete by getting PRs reviewed. Each PR review is a match SnarkGirl plays out LIVE on an animated pitch (players, the ball, scoreboard, replay), then standings update. The whole tournament lives as signed, human-readable pages in the repo wiki — anyone can browse it and continue. |
-| **snark-delve** | The Delve — a co-op RPG PR review you play yourself, on a live local board. SnarkGirl is the Dungeon Master, your party is AI teammates you recruit in a tavern, and findings are monsters you argue with or test for real. Ends with a review you can save or post. |
+| **snark-delve** | The Delve — a co-op RPG PR review you play yourself, on a live local board. SnarkGirl is the Dungeon Master, your party is AI teammates you recruit in a tavern, and findings are monsters you argue with or test for real. Ends with a review you can save or post. A bounty board shows which PRs need you, and the Training Grounds are for your own. |
 | **snark-receipts** | Receipts — hands-on live reproduction of a specific bug, OAuth/protocol misconfiguration, or security ticket. Grounds in your repo config (`appsettings.json`, `.env`, routes, sibling client IDs), auto-boots `localhost` if needed, exercises the real flow via Playwright screenshots + HTTP requests, writes a 1-command `repro` script + `RECEIPTS-*.md` bundle so you can verify your fix instantly, and shuts down everything it started. |
 | **snark-trust-issues** | Trust Issues — zero-trust AppSec & trust-boundary QA with receipts. Maps routes, middleware, tenant boundaries, and sinks, deploys a parallel specialist squad (`VelvetRope`, `TenantTea`, `SinkSnob`, `StateSkeptic`, `SupplySideEye`), proves what holds vs what folds via test assertions, benign `localhost` checks, and unbroken call chains, and offers root-cause fixes + re-verification. Scales with `quick` / `standard` / `deep` via the `trust_issues` setting. |
 | **snark-pr-flow** | Owns the full feedback flow for an existing PR: gathers open Claude, Copilot, CodeQL, and human findings; replies to and resolves invalid threads; fixes valid findings on the current branch; validates affected projects; pauses for manual testing; then resolves fixed threads after you commit and push. |
@@ -46,7 +46,7 @@ Works with any casing/spacing: `SnarkGirl`, `snarkgirl`, `Snark Girl`, `@SnarkGi
 | **snark-merge-court** | Resolves merge conflicts in a courtroom — LLM attorneys argue for "ours" vs "theirs" while Judge SnarkGirl rules. |
 | **snark-epic-card** | Renders a whole epic — nested sub-epics, every task, owners, PR chips, blockers — as one poster PNG for Discord or standup. Adds a dependency map, a bottleneck ranking, a burn-up with the scope line, and velocity tiles, so you can see whether the team is gaining or losing ground. "SnarkGirl, epic card for #1234." |
 | **snark-stack-flow** | Takes a whole PR stack to done, bottom-up. On each PR she runs the PR Flow loop — triage, fix, you push, re-request Copilot — until CI is green and the latest Copilot review on the current head passes, then syncs that PR up through every PR above it (Merge Court on conflicts) before moving up. A resumable progress table tracks every PR. "SnarkGirl, take the stack to done." |
-| **snark-stack-sync** | Brings a stack of PRs up to date, bottom-up — merges the base (usually `dev`) into the first PR, then each PR into the next. Clean merges get git's default merge message and are pushed; conflicts stop for Merge Court, then she continues on your approval. "SnarkGirl, sync the stack for #3499." |
+| **snark-stack-sync** | Brings a stack of PRs up to date, bottom-up — merges the base (usually `dev`) into the first PR, then each PR into the next. Clean merges get git's default merge message and are pushed; conflicts stop for Merge Court, then she continues on your approval. "SnarkGirl, sync the stack for #101." |
 | **snark-vs-world** | Debates any topic against real Claude and GPT models. Multi-round arena until someone concedes. |
 | **snark-conscience** | Summons SnarkAngel and SnarkDevil to debate a moral, ethical, or tough decision dilemma inside SnarkGirl's head. |
 | **snark-devils-advocate** | Argues against proposals and stress-tests ideas. Debates until the best solution wins. |
@@ -162,10 +162,10 @@ A whole multiplayer season where real people compete by getting PRs reviewed —
       <img width="3200" height="1800" alt="wc-new-match" src="https://github.com/user-attachments/assets/c3ef4b23-0ed0-4a86-a95b-6fdf7cf3d2c6" />
     </td>
     <td>
-      <img width="3200" height="1800" alt="wc-new-standings" src="https://github.com/user-attachments/assets/15fe0e69-91f6-45ec-aeda-6f67cf0dad1d" />
+      <img width="1600" height="900" alt="wc-new-standings" src="docs/images/world-cup-standings.png" />
     </td>
     <td>
-      <img width="3200" height="1800" alt="wc-new-trophy" src="https://github.com/user-attachments/assets/9e76685c-44ee-4651-9756-ad1479a7029d" />
+      <img width="1600" height="900" alt="wc-new-trophy" src="docs/images/world-cup-trophy.png" />
     </td>
   </tr>
 </table>

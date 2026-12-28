@@ -147,7 +147,7 @@ That panel comes from `--notes` and nothing else. With no notes file it prints "
 - **Bad** is what went wrong or got worse, including scope growing faster than it shrank.
 - **Ugly** is the stuff nobody wants in a status update: a wrong call that had to be corrected, a stop-gap with a deadline attached, a thing nobody can verify. If the ugly list is empty on a real working day, it was not looked at hard enough.
 
-Name issue numbers. "Found a bug" is useless in three weeks; "#4826, a half-finished deploy wedged the stack" is not.
+Name issue numbers. "Found a bug" is useless in three weeks; "#123, a half-finished deploy left the lock behind" is not.
 
 ## Things SnarkGirl Would Never Do
 

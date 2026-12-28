@@ -6,7 +6,7 @@ without leaving it. The table server launches an agent CLI in the background,
 tells it which delve it is in, and lets it play until it is the player's move.
 
 Better than a stand-in is the real one. dm.py writes down which window she is in,
-and when that is a Copilot chat on copilot-agent-bridge, the bridge can prompt it
+and when that is a Copilot chat behind a bridge, the bridge can prompt it
 again, even after it closed her for being idle. That is always tried first.
 
 The first call for a stand-in is always the player's click. After that
@@ -23,6 +23,7 @@ import json, os, shutil, threading, time, urllib.error, urllib.request
 import board as B
 import crew
 import delve
+import fixing
 import jobs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -151,16 +152,33 @@ def knock(sid, st):
     h, where = home(sid), window(sid)
     if not h.get('bridge'):
         return 'I cannot reach your %s from here. Type anything in it, like "go on", and she picks up where she was.' % where
+    here = HERE.replace('\\', '/')
+    if st['status'] == 'finished' and fixing.pending(st):
+        return prompt(sid, ('The player finished training on their own PR #%s, and wants you to fix what they kept. (This comes from the board; they clicked Fix now there and did not type it.) '
+                            'Read "Fix now" in %s/SKILL.md, then run `python "%s/delve.py" fix %s`: it says where to work and what to do. Do not commit or push.') % (
+            st['pr'].get('number'), os.path.dirname(here), here, sid))
+    if st['stage'] == 'tavern' and not st['quest']:
+        text = ('The player wants to delve PR #%s, and it is all set up. (This comes from the board; they clicked it there and did not type it.) '
+                'Read %s/SKILL.md unless you have read that very file in this chat. The briefing is %s. Then run `python "%s/dm.py" -s %s show`, '
+                'put up the notice with `quest`, and arm `wake` in the background. They are in the tavern, waiting for you.%s') % (
+            st['pr'].get('number'), os.path.dirname(here), os.path.join(delve.folder(sid), 'terrain.txt').replace('\\', '/'), here, sid,
+            ' It is their own PR, so read Training Grounds in the skill.' if st['pr'].get('own') else '')
+        return prompt(sid, text)
     text = ('The Delve for PR #%s is waiting for you, and your listener is gone. (This comes from the board; the player did not type it.) '
             'Run `python "%s" -s %s show`. Post what finished and is not on the board yet before you send anyone out again, '
             'deal with what is waiting, arm `wake` in the background, and carry on.') % (
-        st['pr'].get('number'), os.path.join(HERE, 'dm.py').replace('\\', '/'), sid)
+        st['pr'].get('number'), here + '/dm.py', sid)
+    return prompt(sid, text)
+
+
+def prompt(sid, text):
+    h, where = home(sid), window(sid)
     try:
         with urllib.request.urlopen(urllib.request.Request('%s/claude/%s/prompt' % (h['bridge'], h['claude']), json.dumps({'text': text}).encode(),
                                                            {'Content-Type': 'application/json'}), timeout=5) as r:
             got = json.load(r)
     except urllib.error.HTTPError:
-        return 'Your copilot-agent-bridge is too old to wake her. Type anything in your %s, like "go on", and she picks up where she was.' % where
+        return 'Your Copilot bridge is too old to wake her. Type anything in your %s, like "go on", and she picks up where she was.' % where
     except (OSError, ValueError):
         return 'The bridge behind your %s is not answering.' % where
     if got.get('prompted'):
@@ -204,6 +222,8 @@ def dismiss(sid):
 
 def waiting(st, sid):
     """Is there anything here only SnarkGirl can move along?"""
+    if st['status'] == 'finished':
+        return fixing.pending(st)
     if st['status'] != 'open' or (st['stage'] == 'tavern' and st['quest'] and not unread(st, sid)):
         return False
     return st['stage'] == 'tavern' or st['turn'] == 'party' or bool(st['auto']) or bool(
@@ -300,7 +320,7 @@ def tick(heard):
                 wrong = wake_her(sid)
             if not wrong or wrong == 'busy':
                 continue                   # her window is there, so nobody takes her place
-        if not st.get('keeper'):
+        if not st.get('keeper') or st['status'] == 'finished':        # a stand-in cannot fix anything
             continue
         # her last call ended without finishing: leave it to the player, not a loop
         gave_up = c and not any(a['at'] > c['at'] for a in st['actions'])

@@ -5,7 +5,7 @@ back door and no second copy of the rules. Every command bumps the version,
 which the browser is already long-polling on, so the board updates live.
 
     python dm.py wake                      # block until the Hand acts
-    python dm.py -s 4671 wake              # say which delve, if several are open
+    python dm.py -s 1234 wake              # say which delve, if several are open
     python dm.py read delver Foo.cs Bar.cs # the files they really opened; coverage is counted from this
     python dm.py say delver "..." --one "..." --room Foo.cs --ap 2
     python dm.py quest quest.json          # the notice, and the models on offer
@@ -38,7 +38,7 @@ which the browser is already long-polling on, so the board updates live.
     python dm.py hand-back
     python dm.py show                      # --monster 4 numbers its exchanges
     python dm.py retract 4 2 --why "..."   # exchange 2 did not hold up; give the HP back
-    python dm.py later 4 fixed --pr 4696 --why "..."   # campaign: a later PR already fixes it. Or: later 4 open --why
+    python dm.py later 4 fixed --pr 1240 --why "..."   # campaign: a later PR already fixes it. Or: later 4 open --why
     python dm.py park 4 --why "..."        # a test nobody here can run
     python dm.py amend 4 --ttl "..." --why "..." --because "..."   # the card was wrong; the review is written from it
     python dm.py amend 4 --cleared "..." --because "..."   # it fled, and the reason was badly put
@@ -143,6 +143,8 @@ def show(st, sid):
     if keeper.running(sid) and not keeper.ME:
         print('A CALLED-BACK SNARKGIRL HAS THE TABLE since %s. Wait for her, or `dm.py take-over`.' % keeper.since(sid))
     print('PR #%s %s' % (st['pr'].get('number'), st['pr'].get('title')))
+    if st['pr'].get('own'):
+        print('THE TRAINING GROUNDS: this is the player\'s own PR. See Training Grounds in the skill.')
     if st['visit']:
         v = st['visit']
         print('VISIT %d. Last time was %s%s. Changed since: %s' % (v['n'], v['before']['sha'], ', and the history was rewritten' if v['rewritten'] else '',

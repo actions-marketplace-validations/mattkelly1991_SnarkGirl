@@ -9,6 +9,7 @@ import urllib.error, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import board as B
+import bounty
 import campaign
 import cave
 import chests
@@ -16,6 +17,7 @@ import crew
 import delve
 import dm
 import ending
+import fixing
 import heroes
 import jobs
 import lab
@@ -1272,7 +1274,7 @@ class Amend(unittest.TestCase):
         self.assertIn('unlike \u201cthe upload returns 500\u201d or \u201cthe upload returns 500\u201d, see PR #2', public)
         for bad in ('worse than Premature Decanter', 'as The Ranger said', 'like [[m:2|x]]', 'see #2'):
             self.refused('Say it without' if '#' not in bad else 'Use the name', B.add_monster, st, monster(why=bad))
-        B.no_numbers(st, 'PR #2, issue #1, me/app#1 and #4570')
+        B.no_numbers(st, 'PR #2, issue #1, me/app#1 and #1234')
         self.refused('[[m:1|The Second Pour]]', B.no_numbers, st, 'so #1 is real')
 
     def test_a_cleared_reason_can_be_corrected_or_left_out(self):
@@ -1344,6 +1346,115 @@ class Visits(Sessions):
         self.push('one\nTWO\n')
         delve.reopen(sid)
         self.refused('not finished', delve.new, 7, self.clone)
+
+    def test_on_your_own_pr_what_you_kept_comes_back_unposted(self):
+        sid, _ = delve.new(7, self.clone)
+        path = delve.board_path(sid)
+        self.assertFalse(B.load(path)['pr']['own'], 'nobody is logged in here')
+        with B.transaction(path) as st:
+            st['pr']['own'] = True
+            st['party'] = P.assemble([('ranger', 'm')])
+            for name in ('Fix', 'Skip', 'Ask'):
+                B.add_monster(st, monster(name=name, ttl='%s it' % name, file='a.txt', no=2, by='ranger'))
+            for m in st['monsters'][:2]:
+                m.update(st='slain', hp=0)
+        for event in ('APPROVE', 'REQUEST_CHANGES'):
+            self.refused('their own PR', ending.finish, sid, [1], '', event)
+        self.assertEqual(B.load(path)['status'], 'open')
+        ending.finish(sid, picks=[1, 3])
+        self.assertEqual([m['id'] for m in visits.told(B.load(path))], [1, 3])
+        self.assertIn('kept 2 to fix', visits.sentence(B.load(path), visits.look(B.load(path))))
+        self.push('one\ntwo\nthree\n')
+        _, brief = delve.new(7, self.clone)
+        st = B.load(path)
+        self.assertEqual([(c['ask'], c['who'], c['url'], B.settled(dict(c, state='open', **{'is': 'treasure'}))) for c in st['chests']],
+                         [('Fix it', visits.TRAINED, None, False), ('Ask it', visits.TRAINED, None, False)], 'and there is nothing on GitHub to resolve')
+        self.assertIn('KEPT TO FIX', brief)
+        self.assertIn('an intention, not a fix', crew.about_chest(st['chests'][0]))
+        with B.transaction(path) as st:
+            st['party'] = P.assemble([('ranger', 'm')])
+            for c in st['chests']:
+                c.update(state='open', proof='`x`', **{'is': 'treasure'})
+        text = json.dumps(ending.review(B.load(path))) + ending.report(B.load(path))
+        self.assertIn('Fixed since the last review', text)
+        self.assertNotIn('None', text)
+
+    def trained(self, picks=(1, 2), fix=True):
+        sid, _ = delve.new(7, self.clone)
+        path = delve.board_path(sid)
+        with B.transaction(path) as st:
+            st['pr']['own'] = True
+            st['party'] = P.assemble([('ranger', 'm')])
+            for name in ('Fix', 'Ask', 'Fine'):
+                B.add_monster(st, monster(name=name, ttl='%s it' % name, file='a.txt', no=2, by='ranger'))
+            st['monsters'][0].update(st='slain', hp=0)
+            B.flee(st, 3, 'ranger', 'fine')
+        ending.finish(sid, picks=list(picks), note='mind the tabs', fix=fix)
+        return sid, path
+
+    def branch(self, **kw):
+        """PR #7 as a branch of the same repo."""
+        origin = os.path.join(self.dir, 'origin')
+        git(origin, 'update-ref', 'refs/heads/b7', self.head)
+        self.pr.update({'headRefName': 'b7', 'isCrossRepository': False}, **kw)
+
+    def test_fix_now_gets_a_folder_of_its_own(self):
+        self.branch()
+        sid, path = self.trained()
+        self.assertIn('delve.py fix 7', B.load(path)['actions'][-1]['fix'])
+        self.assertTrue(keeper.needed(B.load(path), sid), 'and the table sees to it that she hears')
+        said = fixing.start(sid)
+        tree = self.clone + '-fix-7'
+        self.assertEqual((git(tree, 'rev-parse', 'HEAD'), git(tree, 'branch', '--show-current')), (self.head, 'b7'))
+        for want in (tree.replace(os.sep, '/').split('/')[-1], 'Fix it', 'confirmed', 'NOT CONFIRMED', 'mind the tabs', 'Do not commit or push'):
+            self.assertIn(want, said)
+        self.assertNotIn('Fine it', said)
+        self.assertFalse(keeper.needed(B.load(path), sid), 'once she has started, nobody nags')
+        with open(os.path.join(tree, 'a.txt'), 'a') as fh:
+            fh.write('hers')
+        self.assertIn('Fix it', fixing.start(sid), 'her own half-done work is no reason to stop')
+        self.refused('has that already', fixing.ask, sid)
+        self.refused('what you changed', fixing.done, sid, ' ')
+        fixing.done(sid, 'guarded it')
+        self.assertEqual(B.load(path)['fix']['what'], 'guarded it')
+        self.refused('done already', fixing.start, sid)
+
+    def test_fix_now_leaves_the_players_own_work_alone(self):
+        self.branch()
+        git(self.clone, 'fetch', '-q', 'origin', 'b7')
+        git(self.clone, 'checkout', '-q', '-b', 'b7', 'origin/b7')
+        sid, path = self.trained()
+        with open(os.path.join(self.clone, 'a.txt'), 'a') as fh:
+            fh.write('mine')
+        self.refused('not committed', fixing.start, sid)
+        self.assertNotIn('path', B.load(path)['fix'])
+        self.assertFalse(keeper.needed(B.load(path), sid), 'she is asking them, so nobody fetches her')
+        git(self.clone, 'checkout', '-q', '--', 'a.txt')
+        self.assertIn('FIX PR #7', fixing.start(sid))
+        self.assertNotIn('stuck', B.load(path)['fix'])
+        self.assertEqual(os.path.realpath(B.load(path)['fix']['path']), os.path.realpath(self.clone), 'where they already are')
+        with B.transaction(path) as st:
+            st['fix'].pop('path')
+        git(self.clone, 'reset', '-q', '--hard', 'HEAD~1')
+        self.refused('pull first', fixing.start, sid)
+        git(self.clone, '-c', 'user.name=x', '-c', 'user.email=x@x', 'commit', '-q', '--allow-empty', '-m', 'mine')
+        git(self.clone, 'checkout', '-q', 'main')
+        self.refused('different ways', fixing.start, sid)
+        self.pr['isCrossRepository'] = True
+        self.refused('from a fork', fixing.start, sid)
+
+    def test_only_what_they_kept_on_their_own_pr_is_fixed(self):
+        sid, path = self.trained(picks=(1,), fix=False)
+        self.refused('has not asked', fixing.start, sid)
+        fixing.ask(sid)
+        self.assertEqual([m['id'] for m in fixing.todo(B.load(path))], [1])
+        with B.transaction(path) as st:
+            st['status'], st['fix'] = 'open', None
+        self.refused('Nothing you ticked', ending.finish, sid, [3], '', None, True)
+        with B.transaction(path) as st:
+            st['pr']['own'] = False
+        self.refused('not your PR', ending.finish, sid, [1], '', None, True)
+        self.assertEqual(B.load(path)['status'], 'open')
 
     def test_a_second_visit(self):
         sid, path = self.reviewed()
@@ -1658,6 +1769,191 @@ def thread(n, body='It leaks.', **kw):
     return dict({'id': 'T%d' % n, 'isResolved': False, 'isOutdated': False, 'path': F, 'line': 11, 'comments': {'totalCount': 1, 'nodes': [
         {'author': {'login': 'copilot-pull-request-reviewer'}, 'body': body, 'url': 'https://gh/c%d' % n, 'createdAt': '2026-12-01T00:00:00Z',
          'originalCommit': {'oid': 'a' * 40}}]}}, **kw)
+
+
+def gh_pr(n, head='h2', **kw):
+    reviews = [{'databaseId': i, 'state': s, 'submittedAt': '2026-12-0%dT00:00:00Z' % (i + 1), 'body': b, 'commit': {'oid': h} if h else None}
+               for i, (s, b, h) in enumerate(kw.pop('reviews', []))]
+    return dict({'id': 'I%d' % n, 'number': n, 'title': 'T%d' % n, 'url': 'https://gh/%d' % n, 'isDraft': False, 'updatedAt': '2026-12-09T00:00:00Z',
+                 'additions': 1, 'deletions': 0, 'headRefOid': head, 'headRefName': 'b%d' % n, 'baseRefName': 'main', 'isCrossRepository': False,
+                 'author': {'login': 'x'}, 'labels': {'nodes': [{'name': 'Needs Review', 'color': 'ff0000'}]},
+                 'reviewRequests': {'nodes': []}, 'reviews': {'nodes': reviews}}, **kw)
+
+
+class Bounty(Home):
+    """What every open PR needs from the player. Only GitHub is faked."""
+
+    def github(self, *prs, threads=(), past=()):
+        def ask(q, **what):
+            if q.startswith('query{viewer'):
+                return {'viewer': {'login': 'me'}}
+            if 'reviewThreads' in q:
+                return {'p%d' % i: {'number': n, 'reviewThreads': {'nodes': [{'isResolved': r, 'comments': {'nodes': [{'author': {'login': w}}]},
+                                                                             'last': {'nodes': [{'author': {'login': z}}]}} for r, w, z in ts]}} for i, (n, ts) in enumerate(threads)}
+            if 'statusCheckRollup' in q:
+                return {'repository': {'pullRequests': {'pageInfo': {'hasNextPage': False}, 'nodes': [
+                    {'number': p['number'], 'commits': {'nodes': [{'commit': {'statusCheckRollup': {'state': 'SUCCESS'} if p['number'] % 2 else None}}]}} for p in prs]}}}
+            if 'pullRequests' in q:
+                return {'repository': {'defaultBranchRef': {'name': 'main'}, 'pullRequests': {'pageInfo': {'hasNextPage': False}, 'nodes': list(prs)}}}
+            return {'repository': {'p%d' % p['number']: p for p in past}}
+        p = mock.patch.object(bounty, 'ask', ask)
+        p.start()
+        self.addCleanup(p.stop)
+        bounty.fetch('me/app', bounty.boards())
+        with mock.patch.object(bounty, 'refresh'):
+            return {p['number']: p for p in bounty.page()['prs']}
+
+    def delved(self, n, status='finished', head='h1', **kw):
+        st = table()
+        st['pr'].update(number=n, repo='me/app', clone=self.dir, head=head)
+        st['status'], st['ending'] = status, dict({'url': 'https://gh/x#pullrequestreview-0', 'head': head, 'at': 1}, **kw) if status == 'finished' else None
+        return self.put('me-app-%d' % n, st)
+
+    def test_sorted_by_what_they_need(self):
+        self.delved(1, 'open')
+        reply = ('COMMENTED', '', 'h2')
+        got = self.github(
+            gh_pr(1), gh_pr(2), gh_pr(3, reviews=[('CHANGES_REQUESTED', 'x', 'h1')]), gh_pr(4, reviews=[('APPROVED', '', 'h2')]),
+            gh_pr(5, reviews=[('CHANGES_REQUESTED', 'x', 'h1'), reply]), gh_pr(6, reviews=[reply]), gh_pr(7, reviews=[('APPROVED', '', None)]),
+            gh_pr(8, reviews=[('APPROVED', '', 'h2')], reviewRequests={'nodes': [{'requestedReviewer': {'login': 'me'}}, {'requestedReviewer': {}}, {'requestedReviewer': None}]}),
+            gh_pr(9, author={'login': 'me'}, reviews=[('COMMENTED', '', 'h1')]), gh_pr(10, author=None, reviews=[('COMMENTED', 'delved', 'h1'), ('PENDING', '', 'h2')]),
+            threads=[(3, [(True, 'me', 'x'), (False, 'me', 'x'), (False, 'me', 'me'), (True, 'bot', 'x')])])
+        self.assertEqual({n: p['kind'] for n, p in got.items()}, {1: 'open', 2: 'new', 3: 'moved', 4: 'waiting', 5: 'moved', 6: 'waiting', 7: 'moved', 8: 'moved', 9: 'new', 10: 'moved'},
+                         'answering a comment on the new commit is not a second look')
+        self.assertEqual(got[3]['threads'], {'all': 3, 'resolved': 1, 'answered': 1}, 'only their own, and who spoke last')
+        self.assertEqual((got[3]['saw']['v'], got[5]['saw']['v'], got[9]['mine'], got[10]['author'], got[3]['ci'], got[4]['ci']), ('CHANGES_REQUESTED', 'CHANGES_REQUESTED', True, 'ghost', 'SUCCESS', None))
+        self.assertEqual((got[8]['pushed'], got[3]['pushed']), (False, True))
+
+    def test_a_fix_is_told_from_a_rebase(self):
+        diff = 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1,2 @@\n one\n+%s\n'
+        for n in (1, 2, 3):
+            path = delve.board_path(self.delved(n))
+            with B.transaction(path) as st:
+                st['files'] = cave.parse_diff(diff % 'two')[0]
+        said = {'1': diff % 'two', '2': diff % 'three', '3': ''}
+        with mock.patch.object(cave, 'sh', lambda cmd, cwd=None: said[cmd[3]]):
+            got = self.github(*(gh_pr(n) for n in (1, 2, 3)))
+        self.assertEqual([(got[n]['kind'], got[n]['files']) for n in (1, 2, 3)], [('moved', 0), ('moved', 1), ('moved', None)])
+        with mock.patch.object(cave, 'sh', side_effect=AssertionError('asked before')):
+            keep = bounty.read('me/app')
+            keep['since'] = {k: 5 for k in keep['since']}
+            bounty.write('me/app', keep)
+            self.assertEqual(self.github(gh_pr(1))[1]['files'], 5)
+
+    def test_stacks(self):
+        prs = [{'number': n, 'branch': b, 'base': a} for n, b, a in ((1, 'b1', 'dev'), (2, 'b2', 'b1'), (3, 'b3', 'b2'), (4, 'dev', 'main'), (5, None, 'b1'), (6, 'x', 'y'), (7, 'y', 'x'))]
+        self.assertEqual(bounty.stacks(prs, 'dev'), {1: [], 2: [1], 3: [1, 2], 4: [], 5: [1], 6: [7], 7: [6]}, 'a release PR is under nothing, and circles end')
+
+    def test_trophies(self):
+        a, b = self.delved(1, at=5, url=None), self.delved(2, at=9)
+        self.delved(3, 'open')
+        os.makedirs(os.path.join(delve.folder(b), 'visits', '1'))
+        old = B.load(delve.board_path(b))
+        old['ending'].update(at=2, event='APPROVE')
+        B.save(os.path.join(delve.folder(b), 'visits', '1', 'board.json'), old)
+        with B.transaction(delve.board_path(b)) as st:
+            st['visit'] = {'n': 2}
+        heroes._write({'hand': {'me-app-2': 10, 'me-app-2#2': 20}, 'ranger': {'me-app-1': 5}})
+        self.github(gh_pr(1), past=[{'number': 2, 'state': 'MERGED', 'reviews': {'nodes': [{'databaseId': 0, 'state': 'CHANGES_REQUESTED'}]}}])
+        got = [(t['id'], t['visit'], t['v'], t['state'], t['xp'], t['now']) for t in bounty.trophies()]
+        self.assertEqual(got, [(b, 2, 'CHANGES_REQUESTED', 'MERGED', {'hand': 20}, True), (a, 1, None, 'OPEN', {'ranger': 5}, True), (b, 1, 'APPROVED', 'MERGED', {'hand': 10}, False)])
+
+    def test_trouble_with_github_is_said_and_not_repeated(self):
+        self.delved(1)
+        with mock.patch.dict(bounty.TRIED, clear=True), mock.patch.dict(bounty.WRONG, clear=True), mock.patch.object(bounty, 'fetch', side_effect=B.Refused('no network')) as f:
+            bounty.page()
+            for _ in range(100):
+                if not bounty.BUSY:
+                    break
+                time.sleep(0.02)
+            got = bounty.page()
+            self.assertEqual((got['wrong'], got['at'], f.call_count), ('no network', None, 1))
+
+    @unittest.skipUnless(os.name == 'nt', 'only Windows opens windows')
+    def test_the_server_has_a_hidden_console_for_what_it_runs(self):
+        with mock.patch.object(delve, 'health', side_effect=[None, {'app': 'delve'}]), mock.patch.object(delve.subprocess, 'Popen') as p:
+            delve.serve()
+        flags = p.call_args.kwargs['creationflags']
+        self.assertTrue(flags & subprocess.CREATE_NO_WINDOW)
+        self.assertFalse(flags & subprocess.DETACHED_PROCESS, 'Windows ignores the first one next to this')
+
+    def test_the_training_grounds(self):
+        self.delved(1, own=None)
+        with B.transaction(delve.board_path(self.delved(2, url=None))) as st:
+            st['pr'].update(author='me')
+            st['monsters'][0].update(st='slain', hp=0)
+        got = self.github(gh_pr(1), gh_pr(2, author={'login': 'me'}, reviews=[('COMMENTED', 'a reply', 'h2')]), gh_pr(3, author={'login': 'me'}))
+        self.assertEqual([(got[n]['mine'], got[n]['kind']) for n in (1, 2, 3)], [(False, 'moved'), (True, 'moved'), (True, 'new')])
+        self.assertTrue(bounty.own(B.load(delve.board_path('me-app-2'))), 'from before the board said so')
+        self.assertEqual([t['own'] for t in sorted(bounty.trophies(), key=lambda t: t['number'])], [False, True])
+        st = B.load(delve.board_path('me-app-2'))
+        st['pr']['own'] = True
+        B.save(delve.board_path('me-app-2'), st)
+        with mock.patch.object(bounty, 'refresh'):
+            self.assertEqual({p['number']: p['kept'] for p in bounty.page()['prs']}, {1: 0, 2: 1, 3: None})
+
+    def test_only_a_known_repo(self):
+        self.assertEqual(bounty.page(), {'repos': [], 'prs': []})
+        self.delved(1)
+        for bad in (('evil/repo', 1), ('me/app', '1; rm'), ('me/app', None), ('me/app', 1, '--x', 2)):
+            with self.assertRaises(B.Refused):
+                bounty.take(*bad)
+
+
+class Taking(Campaign):
+    """The click on the bounty board, against a real git repo."""
+    for _n in [n for n in dir(Campaign) if n.startswith('test_')]:
+        locals()[_n] = None
+    del _n
+
+    def setUp(self):
+        super().setUp()
+        first, _ = delve.new(1, self.clone)                       # one was played before, so the repo is known
+        self.first = first
+        self.asked = []
+
+        def post(req, timeout):
+            self.asked.append((req.full_url, json.loads(req.data)['text']))
+            return io.BytesIO(b'{"prompted": true}')
+        p = mock.patch.object(urllib.request, 'urlopen', post)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def chat(self, sid, name, at):
+        with open(os.path.join(delve.folder(sid), '.window.json'), 'w') as fh:
+            json.dump({'claude': name, 'bridge': 'http://b'}, fh)
+        os.utime(fh.name, (at, at))
+
+    def test_she_is_woken_where_the_player_last_played(self):
+        self.chat(self.first, 'newest', time.time())
+        self.chat(self.put('me-app-90'), 'old', 5)
+        self.assertEqual(bounty.take('Me/App', 1), {'link': '/d/me-app-1/', 'said': None}, 'already underway')
+        self.assertEqual(self.asked, [])
+        got = bounty.take('Me/App', 2)
+        self.assertEqual((got['link'], got['said']), ('/d/me-app-2/', None))
+        url, text = self.asked[0]
+        self.assertEqual(url, 'http://b/claude/newest/prompt')
+        for want in ('PR #2', 'SKILL.md', 'terrain.txt', '-s me-app-2 show', 'did not type it'):
+            self.assertIn(want, text)
+        self.assertEqual(keeper.home('me-app-2')['claude'], 'newest', 'and from here on the table looks after it')
+
+    def test_nobody_to_wake_leaves_a_line_to_paste(self):
+        got = bounty.take('Me/App', 2)
+        self.assertIn('can reach', got['said'])
+        self.assertEqual(got['line'], 'SnarkGirl, resume the delve for #2')
+        self.assertTrue(os.path.exists(delve.board_path('me-app-2')))
+
+    def test_a_stack_becomes_a_campaign_or_nothing(self):
+        self.chat(self.first, 'c', time.time())
+        with mock.patch.object(campaign, 'go_on', side_effect=B.Refused('no')):
+            self.refused('no', bounty.take, 'Me/App', 2, 2, 3)
+        self.assertEqual(campaign.ids(), [], 'nothing is left half done')
+        got = bounty.take('Me/App', 2, 2, 3)
+        self.assertEqual((got['link'], [p['number'] for p in campaign.load(campaign.ids()[0])['chapters']]), ('/d/me-app-2/', [2, 3]))
+
+    def test_one_at_a_time(self):
+        with bounty.DIGGING:
+            self.refused('already', bounty.take, 'Me/App', 2)
 
 
 class Chests(Home):
@@ -2128,7 +2424,7 @@ class Keeper(Home):
                 self.assertEqual(call.called, called)
 
     def bridge(self, answer):
-        """A copilot-agent-bridge that gives this answer. Returns the prompts it got."""
+        """A bridge that gives this answer. Returns the prompts it got."""
         got, sid = [], self.sid
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -2708,6 +3004,8 @@ class Live(Home):
         self.assertIn('finished', self.dm('say', 'sg', 'x').stderr + self.dm('-s', '1', 'say', 'sg', 'x').stderr)
         self.post({'id': self.sid}, '/reopen')
         self.assertEqual(self.get('/sessions')[0]['status'], 'open')
+        self.assertEqual((self.get('/trophies'), self.get('/bounty')['repos']), ([], []))
+        self.assertIn('repo you have delved in', self.post({'repo': 'x/y', 'number': 1}, '/bounty')['refused'])
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.post({'id': '../..'}, '/remove')
         e.exception.close()

@@ -132,6 +132,7 @@ def build(pr, repo, worktree, below=None):
                   'author': meta['author']['login'], 'sha': meta['headRefOid'][:9], 'head': meta['headRefOid'],
                   'adds': meta['additions'], 'dels': meta['deletions'],
                   'nfiles': meta['changedFiles'], 'base': meta['baseRefName'],
+                  'own': sh(['gh', 'api', 'user', '--jq', '.login']).strip() == meta['author']['login'],      # the training grounds
                   'repo': repo})
     st.update(files=files, rooms=rooms, party=[dict(P.HAND)], runs=runs(worktree),
               stage='tavern', place=P.place(rooms))
@@ -147,6 +148,8 @@ def build(pr, repo, worktree, below=None):
               'Say so in the review.' % (meta['changedFiles'], len(rooms)))
     say('\n=== TERRAIN BRIEFING (facts only — do NOT review the code) ===')
     say('PR #%(number)s  %(title)s  by %(author)s  +%(adds)s/-%(dels)s' % st['pr'])
+    if st['pr']['own']:
+        say('THE TRAINING GROUNDS: this is the player\'s own PR, before others see it. See Training Grounds in the skill.')
     say('PLACE: %s (%d files, %d lines without lockfiles and generated code)' % (
         st['place']['n'], st['place']['files'], st['place']['lines']))
     say('\nTHE AUTHOR SAYS:\n' + ((meta.get('body') or '').strip()[:6000] or '(no description)'))

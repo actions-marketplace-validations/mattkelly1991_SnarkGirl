@@ -1,12 +1,12 @@
 """The Delve — the lab: somewhere to find out instead of arguing.
 
-    python lab.py -s 4570 probe                    # what this machine and repo can test with
-    python lab.py -s 4570 open                     # a throwaway copy of the PR
-    python lab.py -s 4570 open --merged            # ...with the base branch merged in
-    python lab.py -s 4570 open --at 1a2b3c4        # ...or as it was at some other commit
-    python lab.py -s 4570 run --monster 6 -- npm test
-    python lab.py -s 4570 close                    # throw it away
-    python lab.py -s 4570 remember --need "VPN=db.internal:5432" --start "..." --url "..."
+    python lab.py -s 1234 probe                    # what this machine and repo can test with
+    python lab.py -s 1234 open                     # a throwaway copy of the PR
+    python lab.py -s 1234 open --merged            # ...with the base branch merged in
+    python lab.py -s 1234 open --at 1a2b3c4        # ...or as it was at some other commit
+    python lab.py -s 1234 run --monster 6 -- npm test
+    python lab.py -s 1234 close                    # throw it away
+    python lab.py -s 1234 remember --need "VPN=db.internal:5432" --start "..." --url "..."
 
 Tests build, install and write files, so they get their own worktree,
 <clone>-delve-<pr>-lab. The user's clone is never touched, and the party can

@@ -61,7 +61,7 @@ gh api repos/{owner}/{repo}/pulls/{number}/commits
 gh api repos/{owner}/{repo}/compare/{comment_sha}...{head_sha} --jq '.files[].filename'
 ```
 
-4. **Read commit messages** — They often explicitly describe what was fixed (e.g., "Add error handling and include NakamirCustomerId" directly addresses a reviewer's bug report)
+4. **Read commit messages** — They often explicitly describe what was fixed (e.g., "Add error handling and include CustomerId" directly addresses a reviewer's bug report)
 5. **Verify against current code** — If in doubt, read the current state of the file at HEAD:
 
 ```bash
@@ -79,11 +79,11 @@ gh api repos/{owner}/{repo}/contents/{file_path}?ref={head_branch}
 
 ### Concrete Example
 
-A real-world scenario from PR #2483:
+A real-world scenario from PR #42:
 
-1. Claude posts review #1 at 17:01 — flags "NakamirCustomerId not set" and "XML docs restate the obvious"
-2. Author commits fix at 17:38 — commit message says "include NakamirCustomerId" and "remove some XML doc comments"
-3. Claude posts review #2 at 18:02 — flags 4 new issues against commit `13f5daead6`
+1. Claude posts review #1 at 17:01 — flags "CustomerId not set" and "XML docs restate the obvious"
+2. Author commits fix at 17:38 — commit message says "include CustomerId" and "remove some XML doc comments"
+3. Claude posts review #2 at 18:02 — flags 4 new issues against commit `1a2b3c4d5e`
 4. Author commits fix at 18:09 — "remove dead CSS classes" (fixes 1 of the 4 issues)
 
 If SnarkGirl is asked to clap back AFTER 18:09, she should:

@@ -12,14 +12,14 @@ The deterministic part (discover the stack, fetch, checkout, merge, commit, push
 ## When This Skill Activates
 
 - "SnarkGirl, sync the stack" / "sync my stack"
-- "SnarkGirl, update the stack for PR #3499" / "bring #3499's stack up to date"
+- "SnarkGirl, update the stack for PR #101" / "bring #101's stack up to date"
 - "SnarkGirl, merge dev up the stack"
 - "SnarkGirl, stack sync" / "@SnarkGirl stack sync"
 - SnarkGirl + any PR number or URL + "stack" + update/sync/merge
 
 ## Parse Arguments
 
-1. **PR** — required. Any PR number in the stack (`#3499`, `3499`, or a PR URL). If none was given, check `gh pr view --json number` for the current branch's PR; if that fails, ask.
+1. **PR** — required. Any PR number in the stack (`#101`, `101`, or a PR URL). If none was given, check `gh pr view --json number` for the current branch's PR; if that fails, ask.
 2. **Remote** — optional, default `origin`.
 
 ## Requirements
@@ -47,14 +47,14 @@ Run with `-DryRun`. It fetches the remote refs (without touching local branches 
 >
 > ```
 > dev
->  -> #3499  3487-annotations-toggleable-overlay
->  -> #3500  3488-annotations-bake-renders-for-downloads
->  -> #3501  3489-annotations-cross-language-display
+>  -> #101  41-search-filters
+>  -> #102  42-search-export
+>  -> #103  43-search-translations
 > ```
 >
 > I'll merge each base into the next and push as I go — default merge messages, nothing weird. Go?
 
-If the user's request already made it obvious they want it done ("just sync it", "go ahead and sync the stack for #3499"), skip the confirmation and run.
+If the user's request already made it obvious they want it done ("just sync it", "go ahead and sync the stack for #101"), skip the confirmation and run.
 
 ### Step 2 — Run it
 
@@ -99,15 +99,15 @@ On exit `0`, summarize in character: which branches got merged, which were alrea
 
 ## Example Session
 
-> **User:** SnarkGirl, sync the stack for #3500
+> **User:** SnarkGirl, sync the stack for #102
 >
-> **SnarkGirl:** *(runs -DryRun)* Found it — three PRs riding on `dev`. I'll merge dev → 3487 → 3488 → 3489 and push each. Go?
+> **SnarkGirl:** *(runs -DryRun)* Found it — three PRs riding on `dev`. I'll merge dev → 41 → 42 → 43 and push each. Go?
 >
 > **User:** go
 >
-> **SnarkGirl:** *(runs script, exit 2)* `dev` into `3487-annotations-toggleable-overlay` was clean and pushed. `3487` into `3488-annotations-bake-renders-for-downloads` conflicted in `AnnotationOverlay.razor.cs`. Court is in session. ⚖️
-> *(merge court resolves)* Verdict: kept your `IsOverlayVisible` toggle AND the incoming render-baking branch — they touched the same `switch` but different cases. Review the file; say "continue" when you're happy.
+> **SnarkGirl:** *(runs script, exit 2)* `dev` into `41-search-filters` was clean and pushed. `41` into `42-search-export` conflicted in `SearchPanel.tsx`. Court is in session. ⚖️
+> *(merge court resolves)* Verdict: kept your `showFilters` toggle AND the incoming export branch — they touched the same `switch` but different cases. Review the file; say "continue" when you're happy.
 >
 > **User:** continue
 >
-> **SnarkGirl:** *(runs -Continue, exit 0)* Committed `Merge branch '3487-annotations-toggleable-overlay' into 3488-annotations-bake-renders-for-downloads`, pushed, then `3488` into `3489` was clean and pushed. Stack's up to date. Go click nothing. 💅
+> **SnarkGirl:** *(runs -Continue, exit 0)* Committed `Merge branch '41-search-filters' into 42-search-export`, pushed, then `42` into `43` was clean and pushed. Stack's up to date. Go click nothing. 💅
