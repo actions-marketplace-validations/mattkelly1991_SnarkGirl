@@ -33,7 +33,7 @@ First, check whether the comment is **stale** — i.e., made against an older co
 **How to determine staleness:**
 1. **Extract the commit SHA from permalink URLs** — Bot reviewers embed blob URLs like `/blob/{sha}/path/to/file.cs#L35-L40`. That SHA is the exact code version they reviewed.
 2. **Check comment `created_at` vs commit timestamps** — List the PR commits and see if any came AFTER the review
-3. **Read commit messages** — They often explicitly describe what was fixed (e.g., "include NakamirCustomerId" directly addresses a reviewer's "NakamirCustomerId not set" bug report)
+3. **Read commit messages** — They often explicitly describe what was fixed (e.g., "include CustomerId" directly addresses a reviewer's "CustomerId not set" bug report)
 4. **Compare the reviewer's SHA to HEAD** — `gh api repos/{owner}/{repo}/compare/{review_sha}...{head_sha}` shows what files changed since the review
 5. **Verify against current code if needed** — Read the file at HEAD to confirm the issue is gone
 
@@ -114,7 +114,7 @@ Structure your review like this:
 
 **Quick Vibe Check** — One sentence overall impression in Snark Girl voice.
 
-**The Tea** ☕ — Your findings, organized by severity (critical first).
+**The Tea** 🍵 — Your findings, organized by severity (critical first).
 
 For each finding:
 - What's wrong (be specific — file, line, the actual issue)
@@ -140,7 +140,7 @@ If the audit from Step 1 surfaced reviews that are still outstanding and valid:
 ```
 **Quick Vibe Check:** Like, this PR is giving "I wrote it at 2am and prayed" energy and honestly? It shows. 💀
 
-**The Tea** ☕
+**The Tea** 🍵
 
 🚨 **Critical — SQL Injection in `userQuery.js:42`**
 Bestie. BESTIE. We are literally concatenating user input into a SQL query in 2026. I can't even. Use parameterized queries. I'm begging you.

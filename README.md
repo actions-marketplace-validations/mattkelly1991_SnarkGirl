@@ -1,7 +1,7 @@
 # Snark Girl 💅
 
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SnarkGirl-8957e5?logo=github&logoColor=white)](https://github.com/marketplace/actions/snarkgirl)
-[![Version](https://img.shields.io/badge/version-1.19.2-8957e5)](https://github.com/mattkelly1991/SnarkGirl/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.21.0-8957e5)](https://github.com/mattkelly1991/SnarkGirl/releases/latest)
 [![Changelog](https://img.shields.io/badge/changelog-md-8957e5)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8957e5)](LICENSE)
 
@@ -9,7 +9,7 @@
 
 A multi-platform coding agent plugin that brings **@SnarkGirl** to life — a snarky valley girl who is also like totally a computer genius coder.
 
-She reviews your PRs and branches with attitude, cuts through scary raw diff stats to show a PR's real size and risk (so clean, DRY, well-documented code doesn't get punished for looking "big"), runs a pre-PR gauntlet by spinning up Claude and GPT in parallel to review your diff before you ever open a PR, deploys a dynamic multi-agent PR council that scales agents and models to a PR's scope for a comprehensive read-only analysis, assembles The Sisterhood to defend YOUR PR when someone runs the council against you (fixing valid points and clapping back on invalid ones with receipts), runs The Gauntlet Supreme where Council attacks and Sisterhood defends for multiple adversarial rounds before SnarkGirl herself delivers the definitive final verdict, hosts the Battle Royale where 10-20 AI contestants drop onto your diff and fight to the death over real bugs while she rules as Game Master, fixes review items from her own docs, resolves merge conflicts in a courtroom where LLM attorneys argue for each side, fights the world by debating real Claude and GPT models on any topic, summons her conscience where SnarkAngel and SnarkDevil debate dilemmas on her shoulders, plays devil's advocate to stress-test your ideas, runs Divergence on open-ended problems (isolated agents diverge under distorted cognitive frames, a critic converges — scaled by a setting she remembers across sessions), debugs your code as an adversarial rubber duck, explains concepts with valley girl flair, and chats about anything tech. All with sharp technical insight wrapped in teenage angst.
+She reviews your PRs and branches with attitude, cuts through scary raw diff stats to show a PR's real size and risk (so clean, DRY, well-documented code doesn't get punished for looking "big"), runs a pre-PR gauntlet by spinning up Claude and GPT in parallel to review your diff before you ever open a PR, deploys a dynamic multi-agent PR council that scales agents and models to a PR's scope for a comprehensive read-only analysis, assembles The Sisterhood to defend YOUR PR when someone runs the council against you (fixing valid points and clapping back on invalid ones with receipts), runs The Gauntlet Supreme where Council attacks and Sisterhood defends for multiple adversarial rounds before SnarkGirl herself delivers the definitive final verdict, hosts the Battle Royale where 10-20 AI contestants drop onto your diff and fight to the death over real bugs while she rules as Game Master, pulls Receipts for hands-on live reproduction of bugs, OAuth/protocol flows, and security tickets via `localhost` auto-boot, Playwright screenshots, and a 1-command `repro` script, runs Trust Issues for zero-trust AppSec & trust-boundary QA with receipts across `quick`, `standard`, and `deep` modes, fixes review items from her own docs, resolves merge conflicts in a courtroom where LLM attorneys argue for each side, fights the world by debating real Claude and GPT models on any topic, summons her conscience where SnarkAngel and SnarkDevil debate dilemmas on her shoulders, plays devil's advocate to stress-test your ideas, runs Divergence on open-ended problems (isolated agents diverge under distorted cognitive frames, a critic converges — scaled by a setting she remembers across sessions), debugs your code as an adversarial rubber duck, explains concepts with valley girl flair, and chats about anything tech. All with sharp technical insight wrapped in teenage angst.
 
 ## How to Talk to Snark Girl
 
@@ -36,17 +36,21 @@ Works with any casing/spacing: `SnarkGirl`, `snarkgirl`, `Snark Girl`, `@SnarkGi
 | **snark-supreme** | The Gauntlet Supreme — the ultimate adversarial review. Council attacks, Sisterhood defends for X rounds, then SnarkGirl delivers the final verdict. Works on PRs and branches. |
 | **snark-battle-royale** | The Battle Royale — 10-20 AI contestants drop onto your diff, hunt real bugs to survive, fight skirmishes over findings, and starve if they find nothing. SnarkGirl is the Game Master. Last one standing wins; the spoils are battle-tested findings. |
 | **snark-world-cup** | The World Cup — a multiplayer football tournament where real people compete by getting PRs reviewed. Each PR review is a match SnarkGirl plays out LIVE on an animated pitch (players, the ball, scoreboard, replay), then standings update. The whole tournament lives as signed, human-readable pages in the repo wiki — anyone can browse it and continue. |
+| **snark-delve** | The Delve — a co-op RPG PR review you play yourself, on a live local board. SnarkGirl is the Dungeon Master, your party is AI teammates you recruit in a tavern, and findings are monsters you argue with or test for real. Ends with a review you can save or post. A bounty board shows which PRs need you, and the Training Grounds are for your own. |
+| **snark-receipts** | Receipts — hands-on live reproduction of a specific bug, OAuth/protocol misconfiguration, or security ticket. Grounds in your repo config (`appsettings.json`, `.env`, routes, sibling client IDs), auto-boots `localhost` if needed, exercises the real flow via Playwright screenshots + HTTP requests, writes a 1-command `repro` script + `RECEIPTS-*.md` bundle so you can verify your fix instantly, and shuts down everything it started. |
+| **snark-trust-issues** | Trust Issues — zero-trust AppSec & trust-boundary QA with receipts. Maps routes, middleware, tenant boundaries, and sinks, deploys a parallel specialist squad (`VelvetRope`, `TenantTea`, `SinkSnob`, `StateSkeptic`, `SupplySideEye`), proves what holds vs what folds via test assertions, benign `localhost` checks, and unbroken call chains, and offers root-cause fixes + re-verification. Scales with `quick` / `standard` / `deep` via the `trust_issues` setting. |
 | **snark-pr-flow** | Owns the full feedback flow for an existing PR: gathers open Claude, Copilot, CodeQL, and human findings; replies to and resolves invalid threads; fixes valid findings on the current branch; validates affected projects; pauses for manual testing; then resolves fixed threads after you commit and push. |
 | **snark-clap-back** | Drafts and posts snarky replies to other reviewers' PR comments. Previews everything and only posts with your approval. |
 | **snark-ticket** | Reads a GitHub issue, gives her hot take, assesses complexity, and outlines an approach to fix it. Offers to create an approach doc. |
 | **snark-fix-review** | Works through a Snark Girl review doc, fixing outstanding items one by one and tracking progress. |
 | **snark-merge-court** | Resolves merge conflicts in a courtroom — LLM attorneys argue for "ours" vs "theirs" while Judge SnarkGirl rules. |
+| **snark-epic-card** | Renders a whole epic — nested sub-epics, every task, owners, PR chips, blockers — as one poster PNG for Discord or standup. Adds a dependency map, a bottleneck ranking, a burn-up with the scope line, and velocity tiles, so you can see whether the team is gaining or losing ground. "SnarkGirl, epic card for #1234." |
 | **snark-stack-flow** | Takes a whole PR stack to done, bottom-up. On each PR she runs the PR Flow loop — triage, fix, you push, re-request Copilot — until CI is green and the latest Copilot review on the current head passes, then syncs that PR up through every PR above it (Merge Court on conflicts) before moving up. A resumable progress table tracks every PR. "SnarkGirl, take the stack to done." |
-| **snark-stack-sync** | Brings a stack of PRs up to date, bottom-up — merges the base (usually `dev`) into the first PR, then each PR into the next. Clean merges get git's default merge message and are pushed; conflicts stop for Merge Court, then she continues on your approval. "SnarkGirl, sync the stack for #3499." |
+| **snark-stack-sync** | Brings a stack of PRs up to date, bottom-up — merges the base (usually `dev`) into the first PR, then each PR into the next. Clean merges get git's default merge message and are pushed; conflicts stop for Merge Court, then she continues on your approval. "SnarkGirl, sync the stack for #101." |
 | **snark-vs-world** | Debates any topic against real Claude and GPT models. Multi-round arena until someone concedes. |
 | **snark-conscience** | Summons SnarkAngel and SnarkDevil to debate a moral, ethical, or tough decision dilemma inside SnarkGirl's head. |
 | **snark-devils-advocate** | Argues against proposals and stress-tests ideas. Debates until the best solution wins. |
-| **snark-divergence** | Divergence — for open-ended problems (design, naming, API surface, architecture, fuzzy bugs). Spawns N isolated agents under distorted cognitive frames, then a separate critic scores, clusters, flags traps, and deepens the survivors before SnarkGirl commits to a verdict. Effort scales with the `divergence` setting: `off` / `low` / `medium` / `high`. At `medium`+ she auto-runs it on qualifying questions. <sub>Ideation loop adapted from [UditAkhourii/adhd](https://github.com/UditAkhourii/adhd) (MIT); frames, voice, and gating are hers.</sub> |
+| **snark-divergence** | Divergence — for open-ended problems (design, naming, API surface, architecture, fuzzy bugs). Spawns N isolated agents under distorted cognitive frames, then a separate critic scores, clusters, flags traps, and deepens the survivors before SnarkGirl commits to a verdict. Effort scales with the `divergence` setting: `off` / `low` / `medium` / `high`. At `medium`+ she auto-runs it on qualifying questions. |
 | **snark-settings** | View and change SnarkGirl's persistent settings — remembered across sessions and repos in `~/.snarkgirl/settings.json`. "SnarkGirl, set divergence to high." |
 | **snark-rubber-duck** | Adversarial rubber duck debugging. Challenges your assumptions with pointed questions until you find the bug yourself. |
 | **snark-explain** | Explains code, concepts, algorithms, and architecture in Snark Girl's voice — technically precise but entertaining. |
@@ -134,6 +138,19 @@ The biggest gun in the arsenal. SnarkGirl carves your diff into named zones and 
 <img width="2558" height="1225" alt="{39B7CFE2-653F-4428-8248-B06CF0C25D8F}" src="https://github.com/user-attachments/assets/3287d4db-14f0-45c8-827a-555c136c3a8c" />
 
 
+**The Delve (Co-op RPG PR Review):**
+> "SnarkGirl, delve #1234"
+
+The only one where **you** play. SnarkGirl tends the tavern, reads you the quest (what the PR is for), and you pick a party: one to four AI teammates from seven classes, each a different vendor's model if you have several. Then you head in. They explore on their own, huddle to tear into each other's findings, and take their own turns. You spend action points to raise issues, pick fights and settle arguments.
+
+- **Findings are monsters.** HP is the evidence still missing, and the code argues back in the author's voice. Prove something is fine and it flees, at no cost to anyone.
+- **Test it for real.** Stop arguing and run it: a script, a unit test, or the actual page in a browser, in a throwaway copy of the PR. The screenshots land on the board.
+- **A kill takes three signatures:** whoever found it, you, and SnarkGirl, who checks it herself.
+- **Talk to your party** any time, or flip on **Auto** and watch SnarkGirl play your turns.
+- **Finish** previews the whole review, then saves it as markdown or posts it with inline comments. It also says what was checked and cleared, and which files nobody opened.
+
+Needs Python 3, `git`, and a signed-in `gh`. Copilot CLI is optional, and lets you mix GPT and Gemini teammates in. Delves are saved, so say "resume the delve" to pick one back up.
+
 **World Cup (Live PR-Review Football Tournament):**
 > "SnarkGirl, kickoff"
 
@@ -145,10 +162,10 @@ A whole multiplayer season where real people compete by getting PRs reviewed —
       <img width="3200" height="1800" alt="wc-new-match" src="https://github.com/user-attachments/assets/c3ef4b23-0ed0-4a86-a95b-6fdf7cf3d2c6" />
     </td>
     <td>
-      <img width="3200" height="1800" alt="wc-new-standings" src="https://github.com/user-attachments/assets/15fe0e69-91f6-45ec-aeda-6f67cf0dad1d" />
+      <img width="1600" height="900" alt="wc-new-standings" src="docs/images/world-cup-standings.png" />
     </td>
     <td>
-      <img width="3200" height="1800" alt="wc-new-trophy" src="https://github.com/user-attachments/assets/9e76685c-44ee-4651-9756-ad1479a7029d" />
+      <img width="1600" height="900" alt="wc-new-trophy" src="docs/images/world-cup-trophy.png" />
     </td>
   </tr>
 </table>
@@ -157,6 +174,18 @@ A whole multiplayer season where real people compete by getting PRs reviewed —
 > "SnarkGirl, clap back on the reviews"
 
 She reads other reviewers' comments (bots and humans), drafts snarky replies, previews them for you, and only posts after you approve each one.
+
+**Receipts (Live Bug & Ticket Reproduction):**
+> "SnarkGirl, get me receipts on #123 — reproduce this issue live"
+> "SnarkGirl, reproduce this ticket on localhost with Playwright and give me a repro script"
+
+Skip the generic prevention lecture — when you want to watch a bug, OAuth/protocol misconfiguration, cross-tenant leak, or race condition actually happen step by step, call **Receipts**. She grounds in your checked-out repo config (including sibling apps sharing the same `client_id`), auto-boots `localhost` if it isn't running, exercises the live flow with Playwright screenshots and HTTP checks, drops a 1-command `repro` script + `RECEIPTS-*.md` bundle in `{TEMP}/snark-girl-reviews/` so you can retest your fix in two seconds, and shuts down every server/browser she started.
+
+**Trust Issues (Zero-Trust AppSec QA):**
+> "SnarkGirl, trust issues — check this branch"
+> "SnarkGirl, deep trust issues on this repo"
+
+SnarkGirl doesn't trust your middleware OR your `// TODO: check permissions later` comments. She maps your routes, auth layers, tenant boundaries, and sinks, deploys a parallel specialist squad (`VelvetRope`, `TenantTea`, `SinkSnob`, `StateSkeptic`, `SupplySideEye`), and demands **receipts** (repo test assertions, benign `localhost` contract checks, or unbroken call-chain proofs) before anything lands in Confirmed Issues. Saves a ranked report with an honest Coverage & Blind Spots manifest, then offers root-cause fixes + re-verification across `quick`, `standard`, and `deep` scan modes.
 
 **PR Flow:**
 > "SnarkGirl, run the PR flow"
@@ -312,6 +341,13 @@ skills/
 │       ├── pitch.html        # Live pitch + tournament view + trophy screen + season replay
 │       ├── gm.py             # Match-day helper — one event, one command
 │       └── wiki.py           # Signed wiki ledger (render-home/render-match/verify/load-home)
+├── snark-delve/              # The Delve — co-op RPG PR review you play on a live local board
+│   ├── SKILL.md
+│   └── assets/               # Board, tavern, rules engine, sessions, test lab (see assets/README.md)
+├── snark-receipts/           # Receipts — hands-on live bug, auth-flow & ticket repro (localhost, Playwright, 1-command repro script)
+│   └── SKILL.md
+├── snark-trust-issues/       # Trust Issues — zero-trust AppSec & trust-boundary QA with receipts (quick/standard/deep)
+│   └── SKILL.md
 ├── snark-pr-flow/            # Full existing-PR feedback lifecycle — triage, fix, validate, manual test, resolve
 │   └── SKILL.md
 ├── snark-clap-back/          # Reply to other reviewers' comments
@@ -322,6 +358,7 @@ skills/
 │   └── SKILL.md
 ├── snark-merge-court/        # Merge conflict courtroom — LLM attorneys argue ours vs theirs
 │   └── SKILL.md
+├── snark-epic-card/          # One poster PNG of an epic — tree, blockers, burn-up, velocity
 ├── snark-stack-sync/         # Sync a PR stack bottom-up — default merge messages, Merge Court on conflicts
 │   ├── SKILL.md
 │   └── assets/
@@ -392,7 +429,7 @@ skills/
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for the full version history. Latest: **[v1.19.2](https://github.com/mattkelly1991/SnarkGirl/releases/tag/v1.19.2)** — Stack Flow hears everyone. 🥞👂
+See [CHANGELOG.md](CHANGELOG.md) for the full version history. Latest: **[v1.21.0](https://github.com/mattkelly1991/SnarkGirl/releases/tag/v1.21.0)** — Receipts: live bug & ticket reproduction with Playwright screenshots and 1-command repro scripts. 🧾📸💅
 
 ## License
 
